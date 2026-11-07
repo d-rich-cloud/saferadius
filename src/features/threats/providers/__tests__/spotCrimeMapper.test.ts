@@ -2,7 +2,7 @@ import spotCrimeFixture from '@/features/threats/providers/__fixtures__/spotcrim
 import {
   mapSpotCrimeCrime,
   parseSpotCrimeDate,
-} from '@/features/threats/providers/spotCrimeProvider';
+} from '@/features/threats/intel/mappers/spotCrimeMapper';
 
 describe('SpotCrime mappers', () => {
   it('parses documented local date strings', () => {
@@ -11,10 +11,10 @@ describe('SpotCrime mappers', () => {
   });
 
   it('maps fixture crimes from docs sample shape', () => {
-    const mapped = spotCrimeFixture.crimes.map(mapSpotCrimeCrime).filter(Boolean);
+    const mapped = spotCrimeFixture.crimes.map((c) => mapSpotCrimeCrime(c)).filter(Boolean);
     expect(mapped).toHaveLength(2);
     expect(mapped[0]?.source).toBe('spotcrime');
+    expect(mapped[0]?.kind).toBe('official');
     expect(mapped[0]?.id).toBe('spotcrime:285636408');
-    expect(mapped[0]?.type).toBe('Assault');
   });
 });

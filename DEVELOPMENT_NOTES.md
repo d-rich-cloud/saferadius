@@ -1,87 +1,155 @@
-# SafeRadius — Development Notes (Milestone 3)
+# SafeRadius — Development Notes
 
-## Data sources
+## Product context (Milestone 3B)
 
-### City open data (Socrata SODA 2)
+Internal team app (TestFlight / internal Android), not a public App Store product. The client has a Dataminr subscription; free city feeds lag ~1–5 weeks, so near-real-time intel + team reports are required.
 
-Generic factory: `src/features/threats/providers/socrataProvider.ts`  
-City configs: `src/features/threats/providers/socrataConfig.ts`
+## Proxy architecture
 
-| City          | Domain                   | Dataset id  | Title                                      | Geo filter                                                                                             | Fields (verified)                                                                                        | Observed lag (sampled 2026-11-07)                                                      |
-| ------------- | ------------------------ | ----------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| Chicago       | `data.cityofchicago.org` | `ijzp-q8t2` | Crimes - 2001 to Present                   | `within_circle(location,…)`                                                                            | `id`, `date`, `primary_type`, `description`, `latitude`, `longitude`, `updated_on`                       | Portal: daily refresh ~7-day lag. Live newest `date` ≈ **2026-10-30** (~8 days).       |
-| New York City | `data.cityofnewyork.us`  | `5uac-w243` | NYPD Complaint Data Current (Year To Date) | `within_circle(lat_lon,…)`                                                                             | `cmplnt_num`, `cmplnt_fr_dt`, `cmplnt_fr_tm`, `ofns_desc`, `pd_desc`, `latitude`, `longitude`, `rpt_dt`  | Live newest `cmplnt_fr_dt` ≈ **2026-09-30** (~5+ weeks). Treat as delayed/stale often. |
-| Los Angeles   | `data.lacity.org`        | `k7nn-b2ep` | LAPD NIBRS Offenses Dataset                | Bounding box on `hndrdth_lat` / `hndrdth_lon` (no Location/Point column → `within_circle` unsupported) | `uniquenibrno`, `date_occ`, `date_rptd`, `nibr_description`, `premis_desc`, `hndrdth_lat`, `hndrdth_lon` | Portal: bi-weekly NIBRS refresh. Live newest `date_occ` ≈ **2026-10-16** (~3 weeks).   |
+```
+App (JWT) → Supabase Edge Function `intel-proxy`
+              ├─ /dataminr
+              ├─ /citizen
+              ├─ /crimeometer
+              ├─ /spotcrime
+              └─ /status
+```
 
-**Not used for LA current data:** `2nrs-mtv8` (Crime Data from 2020 to 2024) — LAPD states this legacy UCR feed is **no longer updated** after the NIBRS transition.
+- Unauthenticated requests → **401**
+- Missing provider secrets → `status: 'unsupported_area'`, `error: 'not_configured'` (not a hard error)
+- In-memory cache keyed by `provider + lat/lng(~3dp) + radius`
+  - Dataminr / Citizen / SpotCrime: **60s**
+  - Crimeometer: **15 min**
+- Per-user rate limit: 30 req / minute
+- Logs are structured JSON and **never** include secrets/tokens
 
-SoQL docs: https://dev.socrata.com/docs/functions/within_circle  
-No API key required for light anonymous use; app tokens raise rate limits (optional; not wired yet).
+### Deploy Edge Function
 
-Licensing: city open-data terms / public domain (LA CC0 for legacy). Always show source + timestamp in UI (Milestone 4).
+```bash
+supabase functions deploy intel-proxy
+supabase secrets set DATAMINR_CLIENT_ID=... DATAMINR_CLIENT_SECRET=... # etc.
+```
 
-### SpotCrime API
+Local:
 
-- Docs: https://spotcrime.io/api/docs (also https://spotcrime.io/llms-full.txt)
-- Endpoint verified: `GET https://api.spotcrime.com/crimes.json`
-- Params: `lat`, `lon`, `radius` (**decimal degrees**, not meters; 1 mi ≈ 0.01448°), `key`, optional `since` (`YYYY-MM-DD`), `max_records`
-- Response shape (docs example): `{ crimes: [{ cdid, type, date, address, link, lat, lon }] }`
-- Auth: query `key=…`. Docs explicitly warn **not to embed keys in client-side code**; every plan requires a **registered static IP**.
-- Pricing: paid (Developer ~$199/mo as of docs check). **Ask before enabling in production.**
-- Terms highlights (https://spotcrime.io/api-terms): no sharing of API keys; static IP binding; AI/LLM use of SpotCrime data prohibited without a separate written arrangement; content removal obligations on notice.
-- Implementation: `spotCrimeProvider.ts` — if `EXPO_PUBLIC_SPOTCRIME_KEY` is missing, `supportsArea()` is false and the provider is skipped quietly.
-- **Live calls were not verified** in this environment (no key / no static IP). Mapper tests use the documented sample response fixture only.
+```bash
+supabase start
+supabase functions serve intel-proxy --env-file ./supabase/.env.local
+```
 
-### Mock provider
+## Supabase secrets (Edge Function)
 
-- `mockProvider.ts` — 15–40 synthetic incidents, always `source: 'mock'`.
-- Enabled when `EXPO_PUBLIC_USE_MOCK_THREATS=true`, or (default) in `__DEV__` when no real provider covers the area.
-
-## API keys required
-
-| Variable                          | Required for      | Notes                                                |
-| --------------------------------- | ----------------- | ---------------------------------------------------- |
-| `EXPO_PUBLIC_SPOTCRIME_KEY`       | SpotCrime         | Paid; static IP; **do not ship in client long-term** |
-| `EXPO_PUBLIC_USE_MOCK_THREATS`    | Force mock on/off | `true` / `false`; omit for default policy            |
-| `EXPO_PUBLIC_GOOGLE_MAPS_API_KEY` | Android maps (M2) | Maps SDK                                             |
-| `EXPO_PUBLIC_SUPABASE_*`          | Later milestones  | Unused in M3                                         |
+| Secret                                                       | Purpose                                              |
+| ------------------------------------------------------------ | ---------------------------------------------------- |
+| `DATAMINR_CLIENT_ID` / `DATAMINR_CLIENT_SECRET`              | OAuth client credentials from Dataminr account rep   |
+| `DATAMINR_PRODUCT`                                           | `pulse` (default) or `first_alert`                   |
+| `DATAMINR_LIST_IDS`                                          | Comma-separated Pulse alert list IDs                 |
+| `DATAMINR_FIRST_ALERT_ALERTS_URL`                            | Required when product=`first_alert` (URL not public) |
+| `DATAMINR_FIRST_ALERT_FIELD_MAP`                             | Optional JSON field map for First Alert              |
+| `CITIZEN_API_KEY` / `CITIZEN_BASE_URL` / `CITIZEN_FIELD_MAP` | Citizen Enterprise (dormant until set)               |
+| `CRIMEOMETER_API_KEY`                                        | Crimeometer `x-api-key`                              |
+| `SPOTCRIME_API_KEY`                                          | SpotCrime key (**moved off** `EXPO_PUBLIC_*`)        |
+| `USE_INTEL_MOCKS`                                            | `true` → proxy returns fixture-like mocks            |
 
 ### TODO before release — key exposure
 
-> **TODO:** Any `EXPO_PUBLIC_*` secret (especially SpotCrime) is visible in the app bundle. Proxy paid keys through a **Supabase Edge Function** (or similar server) with rate limiting and IP allowlisting before production. Do not build that proxy in Milestone 3.
+Paid credentials must remain server-side only. Never add them to `EXPO_PUBLIC_*` or commit them.
 
-## Freshness model
+## Dataminr setup
 
-- `fresh` < 6h, `delayed` 6–24h, `stale` > 24h, `none` no coverage, `mock` mock-only.
-- Provider `newestRecordAt` is used when the radius has no incidents so emptiness ≠ “source has no recent data”.
-- Default lookback is **7 days**. When city lag exceeds that (Chicago ~7–8d, NYC weeks, LA bi-weekly), the incident list can be empty while freshness still reports **stale** via a 1-row newest-record probe. Milestone 4 time-window filters (7d+) will surface those lagged rows.
+1. Ask the Dataminr account rep for **API** credentials (separate from web/app seat). Confirm the contract allows showing alerts in a **custom internal team app**.
+2. Choose product: Pulse (corporate) vs First Alert (public sector) → set `DATAMINR_PRODUCT`.
+3. Pulse (verified against Google SecOps / gateway docs, 2026-11):
+   - Token: `POST https://gateway.dataminr.com/auth/2/token` with `grant_type=api_key`
+   - Alerts: `GET https://gateway.dataminr.com/api/3/alerts?lists=...&num=40&from=<cursor>`
+   - Fields used: `alertId`, `caption`, `alertType.name`, `eventTime`, `eventLocation.coordinates`, `expandAlertURL`, urgency/headerLabel
+4. Sign in at `https://app.dataminr.com`, copy Alert List IDs → `DATAMINR_LIST_IDS`.
+5. First Alert: public field/endpoint docs were **not** available; set `DATAMINR_FIRST_ALERT_ALERTS_URL` + optional field map from the account rep. Until then the route returns `not_configured`.
 
-## Coverage limits
+### Urgency → severity mapping
 
-- Socrata providers only activate inside city bounding boxes in `socrataConfig.ts`.
-- SpotCrime claims broad US coverage but is key/IP gated.
-- Outside covered cities with mock disabled → `freshness: 'none'`.
+| Input                                          | Severity                   |
+| ---------------------------------------------- | -------------------------- |
+| urgency/priority ≤ 1, or critical/urgent/flash | 5                          |
+| 2 / high                                       | 4                          |
+| 3 / medium                                     | 3                          |
+| 4 / low                                        | 2                          |
+| else                                           | categorizeOffense fallback |
 
-## Costs to watch
+## Citizen turn-on checklist
 
-- SpotCrime monthly + call quotas.
-- Socrata anonymous rate limits (add app token if throttled).
-- Future Google Places (Milestone 5).
+1. Obtain official **Citizen Enterprise** API access (sales-led; do not use undocumented public endpoints).
+2. Read their docs; fill `CITIZEN_FIELD_MAP` JSON (`id`, `title`, `category`, `lat`, `lng`, `timestamp`, `link`, `severity`).
+3. Set `CITIZEN_BASE_URL` (search URL) + `CITIZEN_API_KEY`.
+4. Deploy secrets; confirm Settings → Intel Sources shows Connected.
+5. Enable the toggle for the team.
 
-## Roadmap (unchanged from product plan)
+## Crimeometer
 
-- Background alerts near high-activity areas
-- Per-city provider expansion
-- Offline maps
-- SOS button to alert the team
-- Server-side proxy for paid APIs
+- Docs: `GET https://api.crimeometer.com/v2/crime-incidents` with `lat`, `lon`, `datetime_ini`, `datetime_end`, `distance`, header `x-api-key`.
+- Plans often have low monthly caps → 15-minute proxy cache; only called when the source is enabled.
+- Cost: confirm current plan with Crimeometer before enabling in production.
 
-## Verification status (Milestone 3)
+## SpotCrime
 
-| Provider         | Docs read          | Live sample fetched     | Automated tests              |
-| ---------------- | ------------------ | ----------------------- | ---------------------------- |
-| Chicago Socrata  | Yes                | Yes (fixture committed) | Mapper + geo/aggregate       |
-| NYC Socrata      | Yes                | Yes (fixture committed) | Mapper                       |
-| LA NIBRS Socrata | Yes                | Yes (fixture committed) | Mapper                       |
-| SpotCrime        | Yes (docs + terms) | **No** (no key)         | Docs-fixture mapper only     |
-| Mock             | N/A                | N/A                     | Via aggregate / manual debug |
+- Key is **server-only** (`SPOTCRIME_API_KEY`). Static IP binding still applies on SpotCrime’s side.
+- Terms restrict AI/LLM use of their data; client key must never ship in the app bundle.
+
+## City open data (unchanged from M3)
+
+| City                 | Dataset   | Observed lag (2026-11-07) |
+| -------------------- | --------- | ------------------------- |
+| Chicago `ijzp-q8t2`  | ~8 days   |                           |
+| NYC `5uac-w243`      | ~5+ weeks |                           |
+| LA NIBRS `k7nn-b2ep` | ~3 weeks  |                           |
+
+Default official lookback: **7 days**. Realtime intel + team reports: **24 hours**.
+
+## Team reports
+
+- Migration: `supabase/migrations/20261107120000_team_reports_min.sql`
+- Tables: `profiles`, `teams`, `team_members`, `team_reports` with RLS
+- Non-members cannot read/insert another team’s reports
+- Default expiry 6 hours; unresolved + unexpired only
+- Never deduped against official/realtime kinds
+- Realtime publication on `team_reports`
+
+Seed after first user:
+
+```sql
+insert into teams (name, invite_code, created_by) values ('Client Team', 'TEAMCODE', '<user-uuid>');
+insert into team_members (team_id, user_id, role) values ('<team-uuid>', '<user-uuid>', 'owner');
+```
+
+Paste the team UUID into the debug screen “Active team id” field.
+
+## Source visual legend
+
+| Kind            | Color                         | Shape   | Label                    |
+| --------------- | ----------------------------- | ------- | ------------------------ |
+| Official        | Red/orange/yellow by severity | Circle  | Official report          |
+| Real-time intel | Purple by severity            | Diamond | Real-time alert          |
+| Team            | Blue `#1E88E5` by severity    | Pin     | Team report — unverified |
+
+Defined in `src/theme/sourceStyles.ts` (+ `SourceLegend` component).
+
+## App env (client)
+
+Only:
+
+- `EXPO_PUBLIC_SUPABASE_URL`
+- `EXPO_PUBLIC_SUPABASE_ANON_KEY`
+- maps / places keys
+- mock flags
+
+## Verification status (3B)
+
+| Provider               | Docs                        | Live                 | Tests                          |
+| ---------------------- | --------------------------- | -------------------- | ------------------------------ |
+| Dataminr Pulse         | Gateway + Chronicle mapping | No credentials here  | Mapper + partition fixtures    |
+| Dataminr First Alert   | Stub / configurable         | N/A                  | Field-map mapper               |
+| Citizen                | Configurable map only       | Dormant              | Fixture mapper                 |
+| Crimeometer            | Official site + Postman     | No key               | Fixture mapper                 |
+| SpotCrime (proxy)      | spotcrime.io docs           | No key               | Mapper                         |
+| Team reports           | SQL RLS                     | Needs local Supabase | Mapping + aggregator isolation |
+| Proxy cache/rate limit | N/A                         | Unit                 | Jest                           |

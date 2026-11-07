@@ -1,0 +1,20 @@
+{
+  "incidents_count": 1,
+  "pages_count": 1,
+  "incidents": [
+    {
+      "city_key": "CHI",
+      "incident_code": "13337116",
+      "incident_date": "2024-01-12T21:00:00Z",
+      "incident_offense": "Motor Vehicle Theft",
+      "incident_offense_code": "240",
+      "incident_offense_description": "Motor Vehicle Theft",
+      "incident_offense_detail_description": "Motor Vehicle Theft at 050XX N LAKE SHORE DR SB",
+      "incident_offense_crime_against": "Property",
+      "incident_source_name": "Chicago_Police_Department",
+      "incident_latitude": 41.9751781,
+      "incident_longitude": -87.6499609,
+      "incident_address": "050XX N LAKE SHORE DR SB"
+    }
+  ]
+}

@@ -6,9 +6,9 @@ Cross-platform mobile app (iOS & Android) that shows the most current criminal-t
 
 ## Status
 
-Milestones **1–3** are implemented (setup, location/radius, threat providers). Map markers / bottom sheet UI, services, auth/teams, and chat are not built yet.
+Milestones **1–3B** are implemented (setup, location/radius, threat providers, intel proxy, Dataminr/Citizen/Crimeometer/team reports). Full map UI (M4), services (M5), and full teams/chat (M6–7) are not built yet.
 
-See `DEVELOPMENT_NOTES.md` for provider dataset ids, lag notes, and key warnings.
+See `DEVELOPMENT_NOTES.md` for proxy secrets, Dataminr setup, and source legend.
 
 ## Prerequisites
 

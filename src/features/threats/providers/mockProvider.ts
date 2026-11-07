@@ -181,6 +181,7 @@ export function createMockProvider(): ThreatProvider {
   return {
     id: 'mock',
     name: 'Mock Threats (dev)',
+    kind: 'official',
     supportsArea() {
       return true;
     },
@@ -213,6 +214,7 @@ export function createMockProvider(): ThreatProvider {
           reportedAt: occurred.toISOString(),
           source: 'mock',
           confidence: 'low',
+          kind: 'official',
         });
       }
 

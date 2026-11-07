@@ -10,3 +10,4 @@ export {
   getProvidersForArea,
   resolveProvidersForQuery,
 } from '@/features/threats/providers/registry';
+export { SOURCE_CATALOG } from '@/features/threats/sourceCatalog';

@@ -20,6 +20,7 @@ export function createSocrataProvider(
   return {
     id: config.id,
     name: config.name,
+    kind: 'official' as const,
     supportsArea(lat, lng) {
       return pointInBoundingBox(lat, lng, config.boundingBox);
     },
@@ -216,6 +217,7 @@ export function mapSocrataRow(config: SocrataCityConfig, row: RawRow): ThreatInc
     source: config.id,
     sourceUrl: `${config.sourceUrlBase}.json?$where=${encodeURIComponent(`${fields.id}='${sourceId}'`)}`,
     confidence: config.confidence,
+    kind: 'official',
   };
 }
 

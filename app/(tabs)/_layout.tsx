@@ -30,11 +30,7 @@ export default function TabLayout() {
           headerShown: false,
           tabBarIcon: ({ color }) => (
             <SymbolView
-              name={{
-                ios: 'map',
-                android: 'map',
-                web: 'map',
-              }}
+              name={{ ios: 'map', android: 'map', web: 'map' }}
               tintColor={color}
               size={26}
             />
@@ -45,13 +41,10 @@ export default function TabLayout() {
         name="settings"
         options={{
           title: 'Settings',
+          headerShown: false,
           tabBarIcon: ({ color }) => (
             <SymbolView
-              name={{
-                ios: 'gearshape',
-                android: 'settings',
-                web: 'settings',
-              }}
+              name={{ ios: 'gearshape', android: 'settings', web: 'settings' }}
               tintColor={color}
               size={26}
             />

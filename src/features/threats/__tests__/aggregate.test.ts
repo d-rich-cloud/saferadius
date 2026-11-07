@@ -17,6 +17,7 @@ function incident(overrides: Partial<ThreatIncident> & Pick<ThreatIncident, 'id'
     occurredAt: '2026-11-07T10:00:00.000Z',
     source: 'test',
     confidence: 'medium',
+    kind: 'official',
     ...overrides,
   };
 }
@@ -25,6 +26,7 @@ function fakeProvider(id: string, impl: ThreatProvider['fetchIncidents']): Threa
   return {
     id,
     name: id,
+    kind: 'official',
     supportsArea: () => true,
     fetchIncidents: impl,
   };

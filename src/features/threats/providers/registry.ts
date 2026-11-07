@@ -1,34 +1,32 @@
 import { env } from '@/lib/env';
 import type { ThreatProvider } from '@/types/threat';
 
+import { createProxyThreatProvider } from '@/features/threats/intel/proxyClient';
 import { createMockProvider } from '@/features/threats/providers/mockProvider';
 import { createAllSocrataProviders } from '@/features/threats/providers/socrataProvider';
-import { createSpotCrimeProvider } from '@/features/threats/providers/spotCrimeProvider';
+import { createTeamReportsProvider } from '@/features/threats/providers/teamReportsProvider';
+import { useIntelSourcesStore, type IntelSourceId } from '@/store/intelSourcesStore';
 
 export type ProviderRegistryOptions = {
   fetchImpl?: typeof fetch;
-  spotCrimeKey?: string | undefined;
   useMockThreats?: boolean | undefined;
   isDev?: boolean;
+  teamId?: string | null;
+  enabledIds?: Partial<Record<IntelSourceId, boolean>>;
 };
 
-/**
- * Build the provider list. Mock is included when:
- * - EXPO_PUBLIC_USE_MOCK_THREATS=true, or
- * - (default) in development when no real provider supports the area (decided at query time).
- */
 export function createProviderRegistry(options: ProviderRegistryOptions = {}): ThreatProvider[] {
   const fetchImpl = options.fetchImpl ?? fetch;
   const providers: ThreatProvider[] = [
     ...createAllSocrataProviders(fetchImpl),
-    createSpotCrimeProvider(fetchImpl, options.spotCrimeKey ?? env.spotCrimeApiKey),
+    createProxyThreatProvider('dataminr', 'Dataminr', 'realtime_intel'),
+    createProxyThreatProvider('citizen', 'Citizen Enterprise', 'realtime_intel'),
+    createProxyThreatProvider('crimeometer', 'Crimeometer', 'official'),
+    createProxyThreatProvider('spotcrime', 'SpotCrime', 'official'),
+    createTeamReportsProvider({ teamId: options.teamId ?? null }),
   ];
 
-  const mockForced =
-    options.useMockThreats === true ||
-    (options.useMockThreats === undefined && env.useMockThreats === true);
-
-  if (mockForced) {
+  if (options.useMockThreats === true || env.useMockThreats === true) {
     providers.push(createMockProvider());
   }
 
@@ -38,41 +36,51 @@ export function createProviderRegistry(options: ProviderRegistryOptions = {}): T
 export function getProvidersForArea(
   lat: number,
   lng: number,
-  providers: ThreatProvider[] = createProviderRegistry(),
+  providers: ThreatProvider[],
 ): ThreatProvider[] {
   return providers.filter((provider) => provider.supportsArea(lat, lng));
 }
 
-/**
- * If no real (non-mock) provider covers the area and we're in dev with default mock
- * policy, ensure the mock provider is available for the query.
- */
 export function resolveProvidersForQuery(
   lat: number,
   lng: number,
   options: ProviderRegistryOptions = {},
 ): ThreatProvider[] {
   const isDev = options.isDev ?? (typeof __DEV__ !== 'undefined' ? __DEV__ : false);
+
+  let enabled = options.enabledIds;
+  if (!enabled) {
+    try {
+      enabled = useIntelSourcesStore.getState().enabled;
+    } catch {
+      enabled = undefined;
+    }
+  }
+
   const registry = createProviderRegistry({
     ...options,
-    // Defer auto-mock until we know coverage.
+    // Defer auto-mock until coverage is known.
     useMockThreats: options.useMockThreats === true ? true : false,
   });
 
-  const supporting = getProvidersForArea(lat, lng, registry);
-  const hasReal = supporting.some((provider) => provider.id !== 'mock');
+  let supporting = getProvidersForArea(lat, lng, registry).filter((provider) => {
+    const id = provider.id as IntelSourceId;
+    if (enabled && enabled[id] === false) return false;
+    return true;
+  });
 
+  const hasNonMock = supporting.some((provider) => provider.id !== 'mock');
   const mockEnabled =
     options.useMockThreats === true ||
     env.useMockThreats === true ||
-    (options.useMockThreats !== false && env.useMockThreats !== false && isDev && !hasReal);
+    (options.useMockThreats !== false && env.useMockThreats !== false && isDev && !hasNonMock);
 
   if (mockEnabled && !supporting.some((provider) => provider.id === 'mock')) {
-    return [...supporting, createMockProvider()];
+    supporting = [...supporting, createMockProvider()];
   }
 
   if (!mockEnabled) {
-    return supporting.filter((provider) => provider.id !== 'mock');
+    supporting = supporting.filter((provider) => provider.id !== 'mock');
   }
 
   return supporting;

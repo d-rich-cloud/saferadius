@@ -1,0 +1,33 @@
+{
+  "alerts": [
+    {
+      "alertId": "1001",
+      "caption": "Armed robbery reported near transit hub",
+      "alertType": { "name": "Crime", "id": "crime" },
+      "headerLabel": "High",
+      "urgency": 2,
+      "eventTime": 1762524000000,
+      "eventLocation": {
+        "coordinates": [41.8785, -87.6295],
+        "name": "Chicago Loop"
+      },
+      "expandAlertURL": "https://example.invalid/dataminr/1001"
+    },
+    {
+      "alertId": "1002",
+      "caption": "Alert with no coordinates",
+      "alertType": { "name": "Other" },
+      "eventTime": 1762524100000
+    },
+    {
+      "alertId": "1003",
+      "caption": "Structure fire",
+      "alertType": { "name": "Fire" },
+      "urgency": 1,
+      "eventTime": 1762524200000,
+      "eventLocation": {
+        "coordinates": [41.879, -87.63]
+      }
+    }
+  ]
+}

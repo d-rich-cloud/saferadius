@@ -2,8 +2,10 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
 
-import { DEFAULT_THREAT_LOOKBACK_DAYS, getThreats } from '@/features/threats/aggregate';
+import { getThreats } from '@/features/threats/aggregate';
 import { readThreatCache, roundCoord, writeThreatCache } from '@/features/threats/threatCache';
+import { useIntelSourcesStore } from '@/store/intelSourcesStore';
+import { useTeamStore } from '@/store/teamStore';
 import type { ThreatQueryResult } from '@/types/threat';
 
 export type UseThreatsArgs = {
@@ -25,9 +27,13 @@ const EMPTY: ThreatQueryResult = {
   providerResults: [],
   fetchedAt: new Date(0).toISOString(),
   freshness: 'none',
+  kindCounts: { official: 0, realtime_intel: 0, team: 0 },
+  sourceFreshness: [],
 };
 
 export function useThreats(args: UseThreatsArgs): UseThreatsResult {
+  const teamId = useTeamStore((s) => s.activeTeamId);
+  const markSuccess = useIntelSourcesStore((s) => s.markSuccess);
   const [appState, setAppState] = useState<AppStateStatus>(() => {
     const current = AppState.currentState;
     return current === 'active' || current === 'background' || current === 'inactive'
@@ -50,7 +56,7 @@ export function useThreats(args: UseThreatsArgs): UseThreatsResult {
   }, []);
 
   const query = useQuery({
-    queryKey: ['threats', roundedLat, roundedLng, args.radiusMeters],
+    queryKey: ['threats', roundedLat, roundedLng, args.radiusMeters, teamId],
     enabled,
     staleTime: 60_000,
     refetchInterval: appState === 'active' ? 120_000 : false,
@@ -61,14 +67,25 @@ export function useThreats(args: UseThreatsArgs): UseThreatsResult {
           lat: args.lat!,
           lng: args.lng!,
           radiusMeters: args.radiusMeters,
-          since: new Date(Date.now() - DEFAULT_THREAT_LOOKBACK_DAYS * 24 * 60 * 60 * 1000),
+          teamId,
         });
+        for (const provider of result.providerResults) {
+          if (provider.status === 'ok' || provider.status === 'empty') {
+            markSuccess(provider.providerId as never, provider.fetchedAt);
+          }
+        }
         await writeThreatCache(args.lat!, args.lng!, args.radiusMeters, result);
         return result;
       } catch (error) {
         const cached = await readThreatCache(args.lat!, args.lng!, args.radiusMeters);
         if (cached) {
-          return { ...cached, isOfflineCache: true };
+          return {
+            ...EMPTY,
+            ...cached,
+            kindCounts: cached.kindCounts ?? EMPTY.kindCounts,
+            sourceFreshness: cached.sourceFreshness ?? [],
+            isOfflineCache: true,
+          };
         }
         throw error;
       }
@@ -79,6 +96,8 @@ export function useThreats(args: UseThreatsArgs): UseThreatsResult {
 
   return {
     ...data,
+    kindCounts: data.kindCounts ?? EMPTY.kindCounts,
+    sourceFreshness: data.sourceFreshness ?? [],
     isLoading: query.isLoading,
     isError: query.isError,
     isFetching: query.isFetching,

@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { useColorScheme } from 'react-native';
 import 'react-native-reanimated';
 
+import { useAuthStore } from '@/features/auth/authStore';
 import { colors } from '@/theme/colors';
 
 export { ErrorBoundary } from 'expo-router';
@@ -56,6 +57,7 @@ export default function RootLayout() {
 
   useEffect(() => {
     void SplashScreen.hideAsync();
+    void useAuthStore.getState().init();
   }, []);
 
   return (
