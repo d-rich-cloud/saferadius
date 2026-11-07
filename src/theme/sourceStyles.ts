@@ -6,7 +6,24 @@ import type { ThreatSeverity, ThreatSourceKind } from '@/types/threat';
  * Shape and label differ by kind so color-blind users are not relying on hue alone.
  */
 
-export type MarkerShape = 'circle' | 'diamond' | 'pin' | 'cross' | 'shield' | 'flame';
+export type MarkerShape = 'circle' | 'diamond' | 'pin' | 'cross' | 'shield' | 'flame' | 'avatar';
+
+/** Distinct from threat kinds — never clustered with official/intel. */
+export type TeamMemberStyle = {
+  label: string;
+  shape: 'avatar';
+  color: string;
+  legendTextLight: string;
+  legendTextDark: string;
+};
+
+export const TEAM_MEMBER_STYLE: TeamMemberStyle = {
+  label: 'Teammate location',
+  shape: 'avatar',
+  color: '#00897B',
+  legendTextLight: '#00695C',
+  legendTextDark: '#80CBC4',
+};
 
 export type SourceStyle = {
   kind: ThreatSourceKind;

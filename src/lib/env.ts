@@ -20,6 +20,8 @@ function readEnv(name: string): string | undefined {
       return process.env.EXPO_PUBLIC_USE_MOCK_THREATS;
     case 'EXPO_PUBLIC_USE_INTEL_MOCKS':
       return process.env.EXPO_PUBLIC_USE_INTEL_MOCKS;
+    case 'EXPO_PUBLIC_EAS_PROJECT_ID':
+      return process.env.EXPO_PUBLIC_EAS_PROJECT_ID;
     default:
       return undefined;
   }
@@ -41,4 +43,6 @@ export const env = {
   useMockThreats: readFlag('EXPO_PUBLIC_USE_MOCK_THREATS'),
   /** Client-side hint to prefer local intel mock fixtures when proxy mocks are on. */
   useIntelMocks: readFlag('EXPO_PUBLIC_USE_INTEL_MOCKS'),
+  /** Required for Expo push tokens outside Expo Go (SDK 53+ Android). */
+  easProjectId: readEnv('EXPO_PUBLIC_EAS_PROJECT_ID'),
 } as const;

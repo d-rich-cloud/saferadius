@@ -6,6 +6,7 @@ import { useColorScheme } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import 'react-native-reanimated';
 
+import { DisplayNameGate } from '@/features/auth/DisplayNameGate';
 import { useAuthStore } from '@/features/auth/authStore';
 import { colors } from '@/theme/colors';
 
@@ -67,11 +68,13 @@ export default function RootLayout() {
         <ThemeProvider
           value={colorScheme === 'dark' ? navigationThemes.dark : navigationThemes.light}
         >
-          <Stack>
-            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-            <Stack.Screen name="debug-threats" options={{ title: 'Debug Threats' }} />
-            <Stack.Screen name="+not-found" />
-          </Stack>
+          <DisplayNameGate>
+            <Stack>
+              <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+              <Stack.Screen name="debug-threats" options={{ title: 'Debug Threats' }} />
+              <Stack.Screen name="+not-found" />
+            </Stack>
+          </DisplayNameGate>
         </ThemeProvider>
       </QueryClientProvider>
     </GestureHandlerRootView>

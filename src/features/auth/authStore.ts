@@ -1,26 +1,35 @@
 import type { Session, User } from '@supabase/supabase-js';
+import * as Linking from 'expo-linking';
 import { create } from 'zustand';
 
+import { clearPushTokensForUser } from '@/features/push/api';
+import { clearMyLocation } from '@/features/locationSharing/api';
 import { getSupabase, isSupabaseConfigured } from '@/lib/supabase';
+import { useLocationSharingStore } from '@/store/locationSharingStore';
 
 type AuthState = {
   ready: boolean;
   session: Session | null;
   user: User | null;
   error: string | null;
+  magicLinkSent: boolean;
   init: () => Promise<void>;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (email: string, password: string, displayName?: string) => Promise<void>;
+  signInWithMagicLink: (email: string) => Promise<void>;
   signOut: () => Promise<void>;
   clearError: () => void;
 };
 
-export const useAuthStore = create<AuthState>((set) => ({
+const redirectTo = Linking.createURL('auth/callback');
+
+export const useAuthStore = create<AuthState>((set, get) => ({
   ready: false,
   session: null,
   user: null,
   error: null,
-  clearError: () => set({ error: null }),
+  magicLinkSent: false,
+  clearError: () => set({ error: null, magicLinkSent: false }),
   init: async () => {
     if (!isSupabaseConfigured()) {
       set({ ready: true, session: null, user: null });
@@ -35,6 +44,15 @@ export const useAuthStore = create<AuthState>((set) => ({
     });
     supabase.auth.onAuthStateChange((_event, session) => {
       set({ session, user: session?.user ?? null });
+    });
+
+    // Handle magic-link deep link if app opened from URL
+    const initial = await Linking.getInitialURL();
+    if (initial) {
+      await handleAuthUrl(initial);
+    }
+    Linking.addEventListener('url', ({ url }) => {
+      void handleAuthUrl(url);
     });
   },
   signIn: async (email, password) => {
@@ -51,7 +69,10 @@ export const useAuthStore = create<AuthState>((set) => ({
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
-      options: { data: { display_name: displayName } },
+      options: {
+        data: { display_name: displayName },
+        emailRedirectTo: redirectTo,
+      },
     });
     if (error) {
       set({ error: error.message });
@@ -60,12 +81,41 @@ export const useAuthStore = create<AuthState>((set) => ({
     if (data.user && displayName) {
       await supabase.from('profiles').upsert({
         id: data.user.id,
-        display_name: displayName,
+        display_name: displayName.trim(),
       });
     }
     set({ session: data.session, user: data.user, error: null });
   },
+  signInWithMagicLink: async (email) => {
+    const supabase = getSupabase();
+    const { error } = await supabase.auth.signInWithOtp({
+      email: email.trim(),
+      options: {
+        emailRedirectTo: redirectTo,
+        shouldCreateUser: true,
+      },
+    });
+    if (error) {
+      set({ error: error.message, magicLinkSent: false });
+      throw error;
+    }
+    set({ error: null, magicLinkSent: true });
+  },
   signOut: async () => {
+    const sharing = useLocationSharingStore.getState();
+    if (sharing.sharing && sharing.teamId) {
+      try {
+        await clearMyLocation(sharing.teamId);
+      } catch {
+        // best-effort
+      }
+      sharing.stop();
+    }
+    try {
+      await clearPushTokensForUser();
+    } catch {
+      // best-effort
+    }
     if (!isSupabaseConfigured()) {
       set({ session: null, user: null });
       return;
@@ -74,3 +124,35 @@ export const useAuthStore = create<AuthState>((set) => ({
     set({ session: null, user: null });
   },
 }));
+
+async function handleAuthUrl(url: string): Promise<void> {
+  if (!isSupabaseConfigured()) return;
+  try {
+    const parsed = new URL(url);
+    // Supabase may return tokens in hash fragment
+    const hash = parsed.hash?.replace(/^#/, '') ?? '';
+    const query = parsed.searchParams;
+    const params = new URLSearchParams(hash || undefined);
+    const access_token = params.get('access_token') ?? query.get('access_token');
+    const refresh_token = params.get('refresh_token') ?? query.get('refresh_token');
+    if (access_token && refresh_token) {
+      const { data, error } = await getSupabase().auth.setSession({
+        access_token,
+        refresh_token,
+      });
+      if (!error && data.session) {
+        useAuthStore.setState({
+          session: data.session,
+          user: data.session.user,
+          error: null,
+        });
+      }
+    }
+  } catch {
+    // ignore malformed deep links
+  }
+}
+
+export function getMagicLinkRedirectUrl(): string {
+  return redirectTo;
+}

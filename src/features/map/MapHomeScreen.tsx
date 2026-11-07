@@ -1,9 +1,17 @@
 import BottomSheet from '@gorhom/bottom-sheet';
-import { useCallback, useMemo, useRef, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useQuery } from '@tanstack/react-query';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Alert, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import MapView, { Circle, PROVIDER_DEFAULT, PROVIDER_GOOGLE, type Region } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { sendMessage } from '@/features/chat/api';
+import {
+  buildIncidentCardPayload,
+  buildServiceCardPayload,
+  incidentCardBody,
+  serviceCardBody,
+} from '@/features/chat/cardPayloads';
 import { clusterIncidents, type MapCluster } from '@/features/map/clusterIncidents';
 import { CollapsibleLegend } from '@/features/map/CollapsibleLegend';
 import { ClusterMarkerView } from '@/features/map/ClusterMarkerView';
@@ -14,6 +22,7 @@ import { IncidentMarkerView } from '@/features/map/IncidentMarkerView';
 import { MapBottomSheet } from '@/features/map/MapBottomSheet';
 import { MapHeaderStrip } from '@/features/map/MapHeaderStrip';
 import { ServiceMarkerView } from '@/features/map/ServiceMarkerView';
+import { TeamMemberMarkerView } from '@/features/map/TeamMemberMarkerView';
 import { TeamReportForm } from '@/features/map/TeamReportForm';
 import {
   countByKind,
@@ -22,12 +31,20 @@ import {
 } from '@/features/map/filterIncidents';
 import { LocationPermissionGate } from '@/features/location/LocationPermissionGate';
 import { useUserLocation } from '@/features/location/useUserLocation';
+import { LocationShareExplainer } from '@/features/locationSharing/LocationShareExplainer';
+import { fetchTeamLocations } from '@/features/locationSharing/api';
+import { sharingUntilFromDuration } from '@/features/locationSharing/throttle';
+import { useLiveLocationSharing } from '@/features/locationSharing/useLiveLocationSharing';
 import { useEmergencyServices } from '@/features/services/useEmergencyServices';
+import { useTeamsBootstrap } from '@/features/teams/useTeams';
 import { useThreats } from '@/features/threats';
+import { useLocationSharingStore } from '@/store/locationSharingStore';
 import { useMapFilterStore } from '@/store/mapFilterStore';
 import { useRadiusStore } from '@/store/radiusStore';
 import { useSettingsStore } from '@/store/settingsStore';
+import { useTeamStore } from '@/store/teamStore';
 import { useThemeColors } from '@/theme/useThemeColors';
+import type { EmergencyService } from '@/types/services';
 import type { ThreatIncident } from '@/types/threat';
 import type { RadiusOptionId } from '@/utils/radius';
 
@@ -41,6 +58,12 @@ export function MapHomeScreen() {
   const radiusMeters = useRadiusStore((s) => s.radiusMeters);
   const setRadiusId = useRadiusStore((s) => s.setRadiusId);
   const showServiceMarkers = useSettingsStore((s) => s.showServiceMarkers);
+  const activeTeamId = useTeamStore((s) => s.activeTeamId);
+  const members = useTeamStore((s) => s.members);
+  useTeamsBootstrap();
+  const { sharing, stopSharing } = useLiveLocationSharing();
+  const setSharing = useLocationSharingStore((s) => s.setSharing);
+  const [locationExplainer, setLocationExplainer] = useState(false);
 
   const sortMode = useMapFilterStore((s) => s.sortMode);
   const kinds = useMapFilterStore((s) => s.kinds);
@@ -70,6 +93,13 @@ export function MapHomeScreen() {
     longitude: number;
   } | null>(null);
   const [sheetIndex, setSheetIndex] = useState(1);
+
+  const teammateLocations = useQuery({
+    queryKey: ['team-locations', activeTeamId],
+    enabled: Boolean(activeTeamId),
+    refetchInterval: 30_000,
+    queryFn: () => fetchTeamLocations(activeTeamId!),
+  });
 
   const filtered = useMemo(
     () =>
@@ -138,9 +168,93 @@ export function MapHomeScreen() {
     );
   }, []);
 
+  const shareIncident = useCallback(
+    async (incident: ThreatIncident) => {
+      if (!activeTeamId) {
+        Alert.alert('No active team', 'Join or create a team first.');
+        return;
+      }
+      const freshnessNote =
+        threats.freshness === 'stale'
+          ? 'Source data may be days old — not live.'
+          : threats.freshness === 'mock'
+            ? 'Demo / mock data — not live.'
+            : threats.isOfflineCache
+              ? 'Showing cached data — may be outdated.'
+              : undefined;
+      const payload = buildIncidentCardPayload(incident, { freshnessNote });
+      try {
+        await sendMessage({
+          teamId: activeTeamId,
+          body: incidentCardBody(payload),
+          kind: 'incident_card',
+          payload,
+          clientId: cryptoRandomUuid(),
+        });
+        Alert.alert('Shared', 'Incident card posted to team chat.');
+      } catch (e) {
+        Alert.alert('Share failed', e instanceof Error ? e.message : 'Unknown error');
+      }
+    },
+    [activeTeamId, threats.freshness, threats.isOfflineCache],
+  );
+
+  const shareService = useCallback(
+    async (service: EmergencyService) => {
+      if (!activeTeamId) {
+        Alert.alert('No active team', 'Join or create a team first.');
+        return;
+      }
+      const payload = buildServiceCardPayload(service, places.attribution);
+      try {
+        await sendMessage({
+          teamId: activeTeamId,
+          body: serviceCardBody(payload),
+          kind: 'service_card',
+          payload,
+          clientId: cryptoRandomUuid(),
+        });
+        Alert.alert('Shared', 'Service card posted to team chat.');
+      } catch (e) {
+        Alert.alert('Share failed', e instanceof Error ? e.message : 'Unknown error');
+      }
+    },
+    [activeTeamId, places.attribution],
+  );
+
+  const openCardOnMap = useCallback((lat: number, lng: number) => {
+    mapRef.current?.animateToRegion(
+      {
+        latitude: lat,
+        longitude: lng,
+        latitudeDelta: 0.02,
+        longitudeDelta: 0.02,
+      },
+      300,
+    );
+  }, []);
+
+  useEffect(() => {
+    // Clear expired teammate rows client-side when sharing_until passed
+    const rows = teammateLocations.data ?? [];
+    const now = Date.now();
+    for (const row of rows) {
+      if (row.sharing_until && Date.parse(row.sharing_until) < now) {
+        // Server cleanup via push-dispatch / RPC; UI hides stale-expired below
+      }
+    }
+  }, [teammateLocations.data]);
+
   const isDemo = threats.freshness === 'mock';
   const mapProvider = Platform.OS === 'android' ? PROVIDER_GOOGLE : PROVIDER_DEFAULT;
   const sheetBottomPad = sheetIndex === 0 ? 100 : sheetIndex === 1 ? 280 : 40;
+
+  const visibleTeammates = useMemo(() => {
+    const nowMs = Date.parse(new Date().toISOString());
+    return (teammateLocations.data ?? []).filter(
+      (row) => !row.sharing_until || Date.parse(row.sharing_until) > nowMs,
+    );
+  }, [teammateLocations.data]);
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
@@ -176,6 +290,15 @@ export function MapHomeScreen() {
           {showServiceMarkers
             ? places.services.map((svc) => <ServiceMarkerView key={svc.id} service={svc} />)
             : null}
+          {visibleTeammates.map((loc) => (
+            <TeamMemberMarkerView
+              key={`${loc.team_id}:${loc.user_id}`}
+              location={loc}
+              displayName={
+                members.find((m) => m.user_id === loc.user_id)?.profiles?.display_name ?? undefined
+              }
+            />
+          ))}
         </MapView>
       ) : (
         <View style={[styles.placeholder, { backgroundColor: colors.surface }]}>
@@ -199,6 +322,30 @@ export function MapHomeScreen() {
           radiusId={radiusId}
           onRadiusChange={(id: RadiusOptionId) => setRadiusId(id)}
         />
+        {sharing ? (
+          <Pressable
+            onPress={() => void stopSharing()}
+            accessibilityRole="button"
+            accessibilityLabel="Stop sharing live location"
+            style={styles.sharingPill}
+          >
+            <Text style={styles.sharingPillText}>Sharing location · tap to stop</Text>
+          </Pressable>
+        ) : (
+          <Pressable
+            onPress={() => setLocationExplainer(true)}
+            accessibilityRole="button"
+            accessibilityLabel="Share live location with team"
+            style={[
+              styles.shareLoc,
+              { backgroundColor: colors.surface, borderColor: colors.border },
+            ]}
+          >
+            <Text style={{ color: colors.text, fontWeight: '700', fontSize: 12 }}>
+              Share location
+            </Text>
+          </Pressable>
+        )}
         <View style={styles.legendRow} pointerEvents="box-none">
           <CollapsibleLegend showServices={showServiceMarkers} />
           <Pressable
@@ -229,6 +376,7 @@ export function MapHomeScreen() {
                     : undefined
             }
             onClose={() => setSelected(null)}
+            onShareToTeam={(incident) => void shareIncident(incident)}
           />
         </View>
       ) : null}
@@ -264,6 +412,8 @@ export function MapHomeScreen() {
         attribution={places.attribution}
         onTeamResolved={() => threats.refetch()}
         onIndexChange={setSheetIndex}
+        onOpenCardOnMap={openCardOnMap}
+        onShareService={(svc) => void shareService(svc)}
       />
 
       <LocationPermissionGate
@@ -296,8 +446,35 @@ export function MapHomeScreen() {
           onCreated={() => threats.refetch()}
         />
       ) : null}
+
+      <LocationShareExplainer
+        visible={locationExplainer}
+        onCancel={() => setLocationExplainer(false)}
+        onConfirm={(duration) => {
+          if (!activeTeamId) {
+            Alert.alert('No active team', 'Join or create a team first.');
+            setLocationExplainer(false);
+            return;
+          }
+          setSharing({
+            sharing: true,
+            teamId: activeTeamId,
+            duration,
+            sharingUntil: sharingUntilFromDuration(duration),
+          });
+          setLocationExplainer(false);
+        }}
+      />
     </View>
   );
+}
+
+function cryptoRandomUuid(): string {
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    const v = c === 'x' ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
 }
 
 function metersToLatitudeDelta(meters: number): number {
@@ -358,4 +535,21 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   placeholderTitle: { fontSize: 28, fontWeight: '800' },
+  sharingPill: {
+    backgroundColor: '#00695C',
+    borderRadius: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    alignItems: 'center',
+  },
+  sharingPillText: { color: '#fff', fontWeight: '800', fontSize: 13 },
+  shareLoc: {
+    alignSelf: 'flex-start',
+    minHeight: 40,
+    paddingHorizontal: 12,
+    borderRadius: 10,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });

@@ -10,6 +10,7 @@ type Props = {
   services: EmergencyService[];
   attribution: string;
   peekOnly?: boolean;
+  onShare?: (service: EmergencyService) => void;
 };
 
 const SECTIONS: { type: EmergencyServiceType; title: string }[] = [
@@ -19,7 +20,7 @@ const SECTIONS: { type: EmergencyServiceType; title: string }[] = [
   { type: 'urgent_care', title: 'Urgent care (not ER)' },
 ];
 
-export function ServicesListPanel({ services, attribution, peekOnly }: Props) {
+export function ServicesListPanel({ services, attribution, peekOnly, onShare }: Props) {
   const colors = useThemeColors();
 
   if (peekOnly) {
@@ -50,7 +51,7 @@ export function ServicesListPanel({ services, attribution, peekOnly }: Props) {
                   </Text>
                 ) : null}
                 {rows.map((svc) => (
-                  <ServiceRow key={svc.id} service={svc} />
+                  <ServiceRow key={svc.id} service={svc} onShare={onShare} />
                 ))}
               </>
             )}
@@ -65,7 +66,13 @@ export function ServicesListPanel({ services, attribution, peekOnly }: Props) {
   );
 }
 
-function ServiceRow({ service }: { service: EmergencyService }) {
+function ServiceRow({
+  service,
+  onShare,
+}: {
+  service: EmergencyService;
+  onShare?: (service: EmergencyService) => void;
+}) {
   const colors = useThemeColors();
   const style = SERVICE_STYLES[service.type];
   const distance =
@@ -121,6 +128,16 @@ function ServiceRow({ service }: { service: EmergencyService }) {
           >
             <Text style={styles.btnText}>Directions</Text>
           </Pressable>
+          {onShare ? (
+            <Pressable
+              onPress={() => onShare(service)}
+              accessibilityRole="button"
+              accessibilityLabel={`Share ${service.name} to team`}
+              style={[styles.btn, { backgroundColor: colors.tint }]}
+            >
+              <Text style={styles.btnText}>Share to team</Text>
+            </Pressable>
+          ) : null}
         </View>
       </View>
     </View>

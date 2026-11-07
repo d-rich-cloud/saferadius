@@ -13,6 +13,9 @@ export default function SettingsLayout() {
     >
       <Stack.Screen name="index" options={{ title: 'Settings' }} />
       <Stack.Screen name="intel-sources" options={{ title: 'Intel Sources' }} />
+      <Stack.Screen name="teams" options={{ title: 'Teams' }} />
+      <Stack.Screen name="profile" options={{ title: 'Profile' }} />
+      <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
       <Stack.Screen name="sign-in" options={{ title: 'Sign in' }} />
     </Stack>
   );

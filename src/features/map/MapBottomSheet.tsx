@@ -25,6 +25,9 @@ type Props = {
   attribution: string;
   onTeamResolved?: () => void;
   onIndexChange?: (index: number) => void;
+  onOpenCardOnMap?: (lat: number, lng: number) => void;
+  onShareService?: (service: EmergencyService) => void;
+  unreadCount?: number;
 };
 
 export const MapBottomSheet = forwardRef<BottomSheet, Props>(function MapBottomSheet(
@@ -40,6 +43,9 @@ export const MapBottomSheet = forwardRef<BottomSheet, Props>(function MapBottomS
     attribution,
     onTeamResolved,
     onIndexChange,
+    onOpenCardOnMap,
+    onShareService,
+    unreadCount = 0,
   },
   ref,
 ) {
@@ -49,6 +55,7 @@ export const MapBottomSheet = forwardRef<BottomSheet, Props>(function MapBottomS
   const [snapIndex, setSnapIndex] = useState(0);
   const snapPoints = useMemo(() => [88 + insets.bottom, '48%', '88%'], [insets.bottom]);
   const peekOnly = snapIndex === 0;
+  const chatVisible = tab === 'team' && snapIndex > 0;
 
   return (
     <BottomSheet
@@ -80,6 +87,7 @@ export const MapBottomSheet = forwardRef<BottomSheet, Props>(function MapBottomS
           >
             <Text style={{ color: tab === t ? '#fff' : colors.text, fontWeight: '700' }}>
               {t === 'threats' ? 'Threats' : t === 'services' ? 'Services' : 'Team'}
+              {t === 'team' && unreadCount > 0 ? ` (${unreadCount})` : ''}
             </Text>
           </Pressable>
         ))}
@@ -98,13 +106,21 @@ export const MapBottomSheet = forwardRef<BottomSheet, Props>(function MapBottomS
           />
         ) : null}
         {tab === 'services' ? (
-          <ServicesListPanel services={services} attribution={attribution} peekOnly={peekOnly} />
+          <ServicesListPanel
+            services={services}
+            attribution={attribution}
+            peekOnly={peekOnly}
+            onShare={onShareService}
+          />
         ) : null}
         {tab === 'team' ? (
           <TeamListPanel
             teamReports={teamReports}
             peekOnly={peekOnly}
             onResolved={onTeamResolved}
+            chatVisible={chatVisible}
+            unreadCount={unreadCount}
+            onOpenCard={onOpenCardOnMap}
           />
         ) : null}
       </BottomSheetScrollView>

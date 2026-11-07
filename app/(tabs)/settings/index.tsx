@@ -44,6 +44,39 @@ export default function SettingsScreen() {
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <Text style={[styles.title, { color: colors.text }]}>Settings</Text>
 
+      <Link href="/settings/teams" asChild>
+        <Pressable
+          style={[styles.link, { backgroundColor: colors.tint }]}
+          accessibilityRole="button"
+        >
+          <Text style={styles.linkText}>Teams</Text>
+        </Pressable>
+      </Link>
+
+      <Link href="/settings/profile" asChild>
+        <Pressable
+          style={[
+            styles.link,
+            { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 },
+          ]}
+          accessibilityRole="button"
+        >
+          <Text style={[styles.linkText, { color: colors.text }]}>Profile</Text>
+        </Pressable>
+      </Link>
+
+      <Link href="/settings/notifications" asChild>
+        <Pressable
+          style={[
+            styles.link,
+            { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 },
+          ]}
+          accessibilityRole="button"
+        >
+          <Text style={[styles.linkText, { color: colors.text }]}>Notifications</Text>
+        </Pressable>
+      </Link>
+
       <Link href="/settings/intel-sources" asChild>
         <Pressable
           style={[styles.link, { backgroundColor: colors.tint }]}

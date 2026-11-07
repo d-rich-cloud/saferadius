@@ -1,15 +1,17 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { useAuthStore } from '@/features/auth/authStore';
-import { useThemeColors } from '@/theme/useThemeColors';
+import { getMagicLinkRedirectUrl, useAuthStore } from '@/features/auth/authStore';
 import { isSupabaseConfigured } from '@/lib/supabase';
+import { useThemeColors } from '@/theme/useThemeColors';
 
 export default function SignInScreen() {
   const colors = useThemeColors();
   const signIn = useAuthStore((s) => s.signIn);
   const signUp = useAuthStore((s) => s.signUp);
+  const signInWithMagicLink = useAuthStore((s) => s.signInWithMagicLink);
   const error = useAuthStore((s) => s.error);
+  const magicLinkSent = useAuthStore((s) => s.magicLinkSent);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -26,7 +28,7 @@ export default function SignInScreen() {
     <View style={[styles.wrap, { backgroundColor: colors.background }]}>
       <Text style={[styles.title, { color: colors.text }]}>Sign in</Text>
       <Text style={{ color: colors.textSecondary, marginBottom: 8 }}>
-        Required for Dataminr / Citizen / Crimeometer / SpotCrime via the intel proxy.
+        Email/password or magic link. Required for teams, intel proxy, and push.
       </Text>
       <TextInput
         autoCapitalize="none"
@@ -39,13 +41,18 @@ export default function SignInScreen() {
       />
       <TextInput
         secureTextEntry
-        placeholder="Password"
+        placeholder="Password (for email sign-in)"
         placeholderTextColor={colors.textSecondary}
         value={password}
         onChangeText={setPassword}
         style={[styles.input, { borderColor: colors.border, color: colors.text }]}
       />
       {error ? <Text style={{ color: colors.danger }}>{error}</Text> : null}
+      {magicLinkSent ? (
+        <Text style={{ color: colors.tint, fontWeight: '700' }}>
+          Magic link sent — check your email. Redirect uses {getMagicLinkRedirectUrl()}
+        </Text>
+      ) : null}
       <Pressable
         disabled={busy}
         onPress={() => {
@@ -54,7 +61,17 @@ export default function SignInScreen() {
         }}
         style={[styles.btn, { backgroundColor: colors.tint, opacity: busy ? 0.7 : 1 }]}
       >
-        <Text style={styles.btnText}>Sign in</Text>
+        <Text style={styles.btnText}>Sign in with password</Text>
+      </Pressable>
+      <Pressable
+        disabled={busy}
+        onPress={() => {
+          setBusy(true);
+          void signInWithMagicLink(email.trim()).finally(() => setBusy(false));
+        }}
+        style={[styles.btn, { backgroundColor: colors.tint }]}
+      >
+        <Text style={styles.btnText}>Email me a magic link</Text>
       </Pressable>
       <Pressable
         disabled={busy}

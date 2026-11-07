@@ -243,3 +243,85 @@ Neutral/green tones in `sourceStyles.ts` (`SERVICE_STYLES`): cross / shield / fl
 | OSM Overpass           | overpass-api.de             | Fixture only here    | normalizeOsm + fixtures         |
 | Map filters / empty    | N/A                         | Unit                 | filterIncidents + store persist |
 | Clustering isolation   | N/A                         | Unit                 | clusterIncidents                |
+
+## Milestone 6–7: Teams, chat, location, push
+
+### Migrations (apply in order)
+
+1. `20261107120000_team_reports_min.sql` (existing M3B)
+2. `20261107180000_m6_teams_profiles.sql` — profiles trigger, invite codes, team RPCs, avatars bucket
+3. `20261107190000_m7_chat_location_push.sql` — messages, reads, locations, push tokens/settings, outbox
+
+```bash
+supabase db reset          # local: applies all migrations
+# or
+supabase db push           # linked remote
+supabase functions deploy intel-proxy
+supabase functions deploy push-dispatch
+```
+
+### Profile creation
+
+Trigger `on_auth_user_created` → `handle_new_user()` inserts `profiles` row (security definer). Display name may be null until the in-app gate prompts (required before using the app).
+
+### Team RPCs (security definer)
+
+`create_team`, `join_team` (rate-limited failed codes: 10/hour), `leave_team`, `remove_member`, `set_member_role`, `regenerate_invite_code`, `send_team_message` (20/min/team), `mark_team_read`, `upsert_team_location`, `clear_team_location`, `clear_expired_team_locations`.
+
+### Magic link (Dave must configure)
+
+App scheme redirect: `saferadius://auth/callback` (from `Linking.createURL('auth/callback')`).
+
+In Supabase Dashboard → Authentication → URL configuration, add:
+
+- Redirect URLs: `saferadius://auth/callback`
+- Also add Expo Go / dev client URLs if used, e.g. `exp://127.0.0.1:8081/--/auth/callback`
+
+Enable Email OTP / magic link provider (same Auth project as password sign-in — no second auth system).
+
+### Storage
+
+Bucket `avatars` (public read for authenticated). Write only to `avatars/{user_id}/…`. Client resizes to max 512px JPEG before upload.
+
+### Push (Dave must configure)
+
+1. Set `EXPO_PUBLIC_EAS_PROJECT_ID` in EAS / app env (required for Expo push tokens outside Expo Go on Android SDK 53+).
+2. Deploy `push-dispatch` with secrets:
+   - `SUPABASE_SERVICE_ROLE_KEY` (already on Edge)
+   - optional `EXPO_ACCESS_TOKEN` for Expo push higher limits
+3. Database Webhook (or cron) on `push_outbox` INSERT → `POST /functions/v1/push-dispatch`.
+4. Push is **opt-in** (`notification_settings.push_enabled` default false). Tokens deleted on sign-out. Invalid Expo tokens deleted when Expo returns `DeviceNotRegistered`.
+5. Lock-screen bodies strip precise coordinates.
+
+### Live location
+
+Opt-in, foreground only, active team only. Throttle: ≥15s and >25m. Stale UI after 5 minutes. Row deleted on stop, expiry, sign-out, leave/removal, active-team switch.
+
+### Teammate markers
+
+`TEAM_MEMBER_STYLE` in `sourceStyles.ts` (teal avatar initials). Never clustered with official/intel.
+
+### New packages (Expo SDK 58)
+
+| Package                  | Version  | Why                             |
+| ------------------------ | -------- | ------------------------------- |
+| `expo-notifications`     | ~58.1.8  | Opt-in push tokens              |
+| `expo-image-picker`      | ~58.0.10 | Avatar from library             |
+| `expo-image-manipulator` | ~58.0.16 | Resize avatar ≤512px            |
+| `expo-sharing`           | ~58.0.22 | Share invite text               |
+| `expo-device`            | ~58.0.5  | Detect physical device for push |
+| `zod`                    | ^4.6.7   | Client input validation         |
+
+### RLS tests
+
+```bash
+./scripts/run-rls-tests.sh
+# or with env:
+SUPABASE_URL=... SUPABASE_ANON_KEY=... SUPABASE_SERVICE_ROLE_KEY=... node scripts/rls-scenarios.mjs
+```
+
+Without a local Supabase stack, the script **skips** live scenarios (exit 0). Unit tests cover validators, chat dedupe, location throttle, card payloads, clustering isolation, and mocked Expo push sanitize.
+
+### Optional (not built — roadmap)
+
+SOS long-press system message + Dataminr high-severity area push (feature-flagged) — left for later.

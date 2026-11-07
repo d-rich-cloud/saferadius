@@ -14,7 +14,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     bundleIdentifier: 'com.saferadius.app',
     infoPlist: {
       NSLocationWhenInUseUsageDescription:
-        'SafeRadius uses your location while the app is open to show nearby crime reports, emergency services, and your selected search radius.',
+        'SafeRadius uses your location while the app is open to show nearby crime reports, emergency services, your selected search radius, and (if you opt in) to share your live location with your team.',
+      NSPhotoLibraryUsageDescription:
+        'SafeRadius uses your photo library so you can set a profile avatar for your team.',
     },
     config: {
       googleMapsApiKey: process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY,
@@ -54,11 +56,26 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       'expo-location',
       {
         locationWhenInUsePermission:
-          'SafeRadius uses your location while the app is open to show nearby crime reports, emergency services, and your selected search radius.',
+          'SafeRadius uses your location while the app is open to show nearby crime reports, emergency services, your selected search radius, and (if you opt in) to share your live location with your team.',
         isIosBackgroundLocationEnabled: false,
         isAndroidBackgroundLocationEnabled: false,
       },
     ],
+    [
+      'expo-image-picker',
+      {
+        photosPermission:
+          'SafeRadius uses your photo library so you can set a profile avatar for your team.',
+      },
+    ],
+    [
+      'expo-notifications',
+      {
+        // Remote push requires a development build / EAS (not Expo Go on Android SDK 53+).
+        color: '#0F766E',
+      },
+    ],
+    'expo-sharing',
   ],
   experiments: {
     typedRoutes: true,
