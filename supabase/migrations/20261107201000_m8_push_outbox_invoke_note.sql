@@ -1,0 +1,25 @@
+-- Push outbox → Edge Function wiring
+--
+-- Supabase Database Webhooks that call Edge Functions are configured in the
+-- Dashboard (or via Management API), not as portable SQL that works without a
+-- project URL. This migration therefore:
+--   1) Documents the required webhook for Dave (see docs/VERIFY_LOCALLY.md
+--      and DEVELOPMENT_NOTES.md).
+--   2) Ensures unprocessed rows can be drained by invoking push-dispatch on a
+--      schedule (Dashboard cron / external cron hitting the function).
+--
+-- push-dispatch already processes all push_outbox rows where processed_at is null
+-- when called with an empty body — no per-row webhook is strictly required.
+--
+-- Optional Dashboard webhook (preferred for low latency):
+--   Table: public.push_outbox
+--   Events: INSERT
+--   Type: Supabase Edge Function
+--   Function: push-dispatch
+--   HTTP method: POST
+--   Include record payload: yes
+--
+-- SUPABASE_SERVICE_ROLE_KEY / SUPABASE_SECRET_KEYS are injected automatically
+-- into Edge Functions by the platform — do NOT ask Dave to set them manually.
+
+select 1;

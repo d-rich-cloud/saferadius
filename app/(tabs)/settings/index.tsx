@@ -1,14 +1,18 @@
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { Link } from 'expo-router';
+import { useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
+import { NOT_FOR_EMERGENCIES_LINE } from '@/constants/disclaimer';
 import { useAuthStore } from '@/features/auth/authStore';
+import { performSignOutHygiene } from '@/features/auth/signOutHygiene';
 import { isSupabaseConfigured } from '@/lib/supabase';
 import { useRadiusStore } from '@/store/radiusStore';
 import { useSettingsStore, type AppearanceMode } from '@/store/settingsStore';
 import { useThemeColors } from '@/theme/useThemeColors';
 import { RADIUS_OPTIONS } from '@/utils/radius';
+import { isProductionLike } from '@/lib/appEnv';
 
 const APPEARANCE: { id: AppearanceMode; label: string }[] = [
   { id: 'system', label: 'System' },
@@ -19,6 +23,7 @@ const APPEARANCE: { id: AppearanceMode; label: string }[] = [
 
 export default function SettingsScreen() {
   const colors = useThemeColors();
+  const queryClient = useQueryClient();
   const radiusId = useRadiusStore((state) => state.radiusId);
   const radiusMeters = useRadiusStore((state) => state.radiusMeters);
   const selected = RADIUS_OPTIONS.find((option) => option.id === radiusId);
@@ -31,6 +36,8 @@ export default function SettingsScreen() {
   const setKeepAwake = useSettingsStore((s) => s.setKeepAwake);
   const showServiceMarkers = useSettingsStore((s) => s.showServiceMarkers);
   const setShowServiceMarkers = useSettingsStore((s) => s.setShowServiceMarkers);
+  const stress300 = useSettingsStore((s) => s.stress300Markers);
+  const setStress300 = useSettingsStore((s) => s.setStress300Markers);
 
   useEffect(() => {
     if (keepAwake) {
@@ -41,8 +48,12 @@ export default function SettingsScreen() {
   }, [keepAwake]);
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
+    <ScrollView
+      style={{ flex: 1, backgroundColor: colors.background }}
+      contentContainerStyle={styles.container}
+    >
       <Text style={[styles.title, { color: colors.text }]}>Settings</Text>
+      <Text style={[styles.emergency, { color: colors.danger }]}>{NOT_FOR_EMERGENCIES_LINE}</Text>
 
       <Link href="/settings/teams" asChild>
         <Pressable
@@ -86,14 +97,34 @@ export default function SettingsScreen() {
         </Pressable>
       </Link>
 
-      {__DEV__ ? (
+      <Link href="/settings/privacy" asChild>
+        <Pressable
+          style={[
+            styles.link,
+            { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 },
+          ]}
+        >
+          <Text style={[styles.linkText, { color: colors.text }]}>Privacy Policy</Text>
+        </Pressable>
+      </Link>
+      <Link href="/settings/terms" asChild>
+        <Pressable
+          style={[
+            styles.link,
+            { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 },
+          ]}
+        >
+          <Text style={[styles.linkText, { color: colors.text }]}>Terms of Use</Text>
+        </Pressable>
+      </Link>
+
+      {!isProductionLike() && __DEV__ ? (
         <Link href="/debug-threats" asChild>
           <Pressable
             style={[
               styles.link,
               { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 },
             ]}
-            accessibilityRole="button"
           >
             <Text style={[styles.linkText, { color: colors.text }]}>Threat debug screen</Text>
           </Pressable>
@@ -114,8 +145,6 @@ export default function SettingsScreen() {
             <Pressable
               key={opt.id}
               onPress={() => setAppearance(opt.id)}
-              accessibilityRole="button"
-              accessibilityState={{ selected: appearance === opt.id }}
               style={[
                 styles.chip,
                 {
@@ -146,11 +175,7 @@ export default function SettingsScreen() {
               Off by default. Useful for field monitoring.
             </Text>
           </View>
-          <Switch
-            value={keepAwake}
-            onValueChange={setKeepAwake}
-            accessibilityLabel="Keep screen awake"
-          />
+          <Switch value={keepAwake} onValueChange={setKeepAwake} />
         </View>
       </View>
 
@@ -162,43 +187,71 @@ export default function SettingsScreen() {
               Hospitals, police, fire on the map (default on).
             </Text>
           </View>
-          <Switch
-            value={showServiceMarkers}
-            onValueChange={setShowServiceMarkers}
-            accessibilityLabel="Show emergency service markers"
-          />
+          <Switch value={showServiceMarkers} onValueChange={setShowServiceMarkers} />
         </View>
       </View>
+
+      {!isProductionLike() ? (
+        <View
+          style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}
+        >
+          <View style={styles.switchRow}>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.cardTitle, { color: colors.text }]}>
+                Stress: 300 map markers
+              </Text>
+              <Text style={[styles.cardBody, { color: colors.textSecondary }]}>
+                Dev/preview only. Use Perf Monitor on Android to check fps.
+              </Text>
+            </View>
+            <Switch value={stress300} onValueChange={setStress300} />
+          </View>
+        </View>
+      ) : null}
 
       <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
         <Text style={[styles.cardTitle, { color: colors.text }]}>Account</Text>
         {!isSupabaseConfigured() ? (
           <Text style={[styles.cardBody, { color: colors.textSecondary }]}>
-            Set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY to enable sign-in for the
-            intel proxy.
+            Set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY to enable sign-in.
           </Text>
         ) : user ? (
           <>
             <Text style={[styles.cardBody, { color: colors.textSecondary }]}>{user.email}</Text>
-            <Pressable onPress={() => void signOut()} accessibilityRole="button">
+            <Pressable
+              onPress={() => {
+                void (async () => {
+                  await performSignOutHygiene(queryClient);
+                  await signOut();
+                })();
+              }}
+            >
               <Text style={{ color: colors.tint, fontWeight: '700', marginTop: 8 }}>Sign out</Text>
             </Pressable>
+            <Link href="/settings/delete-account" asChild>
+              <Pressable>
+                <Text style={{ color: colors.danger, fontWeight: '700', marginTop: 12 }}>
+                  Delete account
+                </Text>
+              </Pressable>
+            </Link>
           </>
         ) : (
           <Link href="/settings/sign-in" asChild>
-            <Pressable accessibilityRole="button">
+            <Pressable>
               <Text style={{ color: colors.tint, fontWeight: '700' }}>Sign in</Text>
             </Pressable>
           </Link>
         )}
       </View>
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 20, gap: 14 },
+  container: { padding: 20, gap: 14, paddingBottom: 40 },
   title: { fontSize: 28, fontWeight: '800' },
+  emergency: { fontSize: 14, fontWeight: '800' },
   link: {
     minHeight: 48,
     borderRadius: 12,

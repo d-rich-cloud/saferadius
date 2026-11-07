@@ -1,5 +1,13 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
+/**
+ * Bundle IDs: replace [CLIENT_BUNDLE_ID] placeholders with the client's
+ * Apple / Play identifiers before store submission.
+ */
+const IOS_BUNDLE_ID = process.env.IOS_BUNDLE_ID ?? 'com.saferadius.app'; // [CLIENT_BUNDLE_ID]
+const ANDROID_PACKAGE = process.env.ANDROID_PACKAGE ?? 'com.saferadius.app'; // [CLIENT_BUNDLE_ID]
+const APP_CHANNEL = process.env.EXPO_PUBLIC_APP_CHANNEL ?? 'development';
+
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: 'SafeRadius',
@@ -11,26 +19,32 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   userInterfaceStyle: 'automatic',
   ios: {
     supportsTablet: true,
-    bundleIdentifier: 'com.saferadius.app',
+    bundleIdentifier: IOS_BUNDLE_ID,
     infoPlist: {
       NSLocationWhenInUseUsageDescription:
         'SafeRadius uses your location while the app is open to show nearby crime reports, emergency services, your selected search radius, and (if you opt in) to share your live location with your team.',
       NSPhotoLibraryUsageDescription:
         'SafeRadius uses your photo library so you can set a profile avatar for your team.',
+      // No NSLocationAlways* / background location keys — foreground only.
     },
     config: {
       googleMapsApiKey: process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY,
     },
   },
   android: {
-    package: 'com.saferadius.app',
+    package: ANDROID_PACKAGE,
     adaptiveIcon: {
       backgroundColor: '#0B1220',
       foregroundImage: './assets/images/android-icon-foreground.png',
       backgroundImage: './assets/images/android-icon-background.png',
       monochromeImage: './assets/images/android-icon-monochrome.png',
     },
-    permissions: ['ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION'],
+    permissions: [
+      'ACCESS_COARSE_LOCATION',
+      'ACCESS_FINE_LOCATION',
+      'POST_NOTIFICATIONS',
+      'READ_MEDIA_IMAGES',
+    ],
     config: {
       googleMaps: {
         apiKey: process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY,
@@ -71,7 +85,6 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     [
       'expo-notifications',
       {
-        // Remote push requires a development build / EAS (not Expo Go on Android SDK 53+).
         color: '#0F766E',
       },
     ],
@@ -84,5 +97,6 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     eas: {
       projectId: process.env.EXPO_PUBLIC_EAS_PROJECT_ID,
     },
+    appChannel: APP_CHANNEL,
   },
 });

@@ -29,6 +29,8 @@ import {
   filterAndSortIncidents,
   resolveEmptyState,
 } from '@/features/map/filterIncidents';
+import { buildStressIncidents } from '@/features/map/stressMarkers';
+import { isProductionLike } from '@/lib/appEnv';
 import { LocationPermissionGate } from '@/features/location/LocationPermissionGate';
 import { useUserLocation } from '@/features/location/useUserLocation';
 import { LocationShareExplainer } from '@/features/locationSharing/LocationShareExplainer';
@@ -58,6 +60,7 @@ export function MapHomeScreen() {
   const radiusMeters = useRadiusStore((s) => s.radiusMeters);
   const setRadiusId = useRadiusStore((s) => s.setRadiusId);
   const showServiceMarkers = useSettingsStore((s) => s.showServiceMarkers);
+  const stress300 = useSettingsStore((s) => s.stress300Markers);
   const activeTeamId = useTeamStore((s) => s.activeTeamId);
   const members = useTeamStore((s) => s.members);
   useTeamsBootstrap();
@@ -101,17 +104,26 @@ export function MapHomeScreen() {
     queryFn: () => fetchTeamLocations(activeTeamId!),
   });
 
-  const filtered = useMemo(
-    () =>
-      filterAndSortIncidents(threats.incidents, {
-        sortMode,
-        kinds,
-        categories,
-        timeWindowHours,
-        minSeverity,
-      }),
-    [threats.incidents, sortMode, kinds, categories, timeWindowHours, minSeverity],
-  );
+  const filtered = useMemo(() => {
+    const base = filterAndSortIncidents(threats.incidents, {
+      sortMode,
+      kinds,
+      categories,
+      timeWindowHours,
+      minSeverity,
+    });
+    if (!stress300 || isProductionLike() || !location) return base;
+    return [...base, ...buildStressIncidents(location, 300)];
+  }, [
+    threats.incidents,
+    sortMode,
+    kinds,
+    categories,
+    timeWindowHours,
+    minSeverity,
+    stress300,
+    location,
+  ]);
 
   const filteredCounts = useMemo(() => countByKind(filtered), [filtered]);
   const emptyState = useMemo(

@@ -16,6 +16,9 @@ export default function SettingsLayout() {
       <Stack.Screen name="teams" options={{ title: 'Teams' }} />
       <Stack.Screen name="profile" options={{ title: 'Profile' }} />
       <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
+      <Stack.Screen name="privacy" options={{ title: 'Privacy Policy' }} />
+      <Stack.Screen name="terms" options={{ title: 'Terms of Use' }} />
+      <Stack.Screen name="delete-account" options={{ title: 'Delete account' }} />
       <Stack.Screen name="sign-in" options={{ title: 'Sign in' }} />
     </Stack>
   );

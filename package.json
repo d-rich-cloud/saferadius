@@ -61,7 +61,9 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "jest",
-    "test:watch": "jest --watch"
+    "test:watch": "jest --watch",
+    "test:rls": "node scripts/rls-scenarios.mjs",
+    "test:rls:live": "node scripts/rls-scenarios.mjs --require-live"
   },
   "private": true
 }

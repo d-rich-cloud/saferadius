@@ -8,6 +8,8 @@ import 'react-native-reanimated';
 
 import { DisplayNameGate } from '@/features/auth/DisplayNameGate';
 import { useAuthStore } from '@/features/auth/authStore';
+import { DisclaimerGate } from '@/features/privacy/DisclaimerGate';
+import { assertRequiredPublicEnv } from '@/lib/appEnv';
 import { colors } from '@/theme/colors';
 
 export { ErrorBoundary } from 'expo-router';
@@ -58,6 +60,11 @@ export default function RootLayout() {
   );
 
   useEffect(() => {
+    try {
+      assertRequiredPublicEnv();
+    } catch (error) {
+      console.error(error);
+    }
     void SplashScreen.hideAsync();
     void useAuthStore.getState().init();
   }, []);
@@ -68,13 +75,15 @@ export default function RootLayout() {
         <ThemeProvider
           value={colorScheme === 'dark' ? navigationThemes.dark : navigationThemes.light}
         >
-          <DisplayNameGate>
-            <Stack>
-              <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-              <Stack.Screen name="debug-threats" options={{ title: 'Debug Threats' }} />
-              <Stack.Screen name="+not-found" />
-            </Stack>
-          </DisplayNameGate>
+          <DisclaimerGate>
+            <DisplayNameGate>
+              <Stack>
+                <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+                <Stack.Screen name="debug-threats" options={{ title: 'Debug Threats' }} />
+                <Stack.Screen name="+not-found" />
+              </Stack>
+            </DisplayNameGate>
+          </DisclaimerGate>
         </ThemeProvider>
       </QueryClientProvider>
     </GestureHandlerRootView>

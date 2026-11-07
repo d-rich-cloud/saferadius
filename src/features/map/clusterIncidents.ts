@@ -63,8 +63,8 @@ export function assertNoMixedClusters(markers: ClusterableMarker[], cellMeters =
           { latitude: other.latitude, longitude: other.longitude },
         );
         if (d <= cellMeters) {
-          // Would be dangerous if a shared cluster algorithm mixed them —
-          // our API keeps separate buckets, so this helper documents the invariant.
+          // Mixing threat and teammate buckets in one cluster would break the
+          // isolation invariant — our API keeps separate buckets.
           const set = buckets.get(key) ?? new Set();
           set.add(m.bucket);
           set.add(other.bucket);

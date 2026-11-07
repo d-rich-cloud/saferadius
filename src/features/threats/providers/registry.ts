@@ -1,3 +1,4 @@
+import { allowMockThreats } from '@/lib/appEnv';
 import { env } from '@/lib/env';
 import type { ThreatProvider } from '@/types/threat';
 
@@ -26,7 +27,10 @@ export function createProviderRegistry(options: ProviderRegistryOptions = {}): T
     createTeamReportsProvider({ teamId: options.teamId ?? null }),
   ];
 
-  if (options.useMockThreats === true || env.useMockThreats === true) {
+  const useMock =
+    options.useMockThreats === true ||
+    (options.useMockThreats !== false && allowMockThreats() && env.useMockThreats === true);
+  if (useMock) {
     providers.push(createMockProvider());
   }
 

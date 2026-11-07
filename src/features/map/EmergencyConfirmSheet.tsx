@@ -3,6 +3,7 @@ import * as Location from 'expo-location';
 import { useEffect, useState } from 'react';
 import { Linking, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { NOT_FOR_EMERGENCIES_LINE } from '@/constants/disclaimer';
 import { openDialer } from '@/features/map/directions';
 import { nearestHospitalWithEr, nearestPolice } from '@/features/services/selectNearest';
 import type { EmergencyService } from '@/types/services';
@@ -60,6 +61,9 @@ export function EmergencyConfirmSheet({ visible, latitude, longitude, services, 
       <View style={[styles.overlay, { backgroundColor: colors.overlay }]}>
         <View style={[styles.sheet, { backgroundColor: colors.surface }]}>
           <Text style={[styles.title, { color: colors.danger }]}>Emergency</Text>
+          <Text style={{ color: colors.danger, fontWeight: '800' }}>
+            {NOT_FOR_EMERGENCIES_LINE}
+          </Text>
           <Text style={{ color: colors.textSecondary }}>
             Confirm before calling. This opens the dialer with 911 — it does not dial automatically.
           </Text>
