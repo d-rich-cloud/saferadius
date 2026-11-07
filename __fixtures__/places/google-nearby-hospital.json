@@ -1,0 +1,32 @@
+{
+  "places": [
+    {
+      "id": "places/ChIJtestHospitalChicago",
+      "displayName": { "text": "Northwestern Memorial Hospital", "languageCode": "en" },
+      "location": { "latitude": 41.8947, "longitude": -87.6215 },
+      "formattedAddress": "251 E Huron St, Chicago, IL 60611, USA",
+      "nationalPhoneNumber": "(312) 926-2000",
+      "types": ["hospital", "health", "point_of_interest", "establishment"],
+      "primaryType": "hospital",
+      "currentOpeningHours": { "openNow": true }
+    },
+    {
+      "id": "places/ChIJtestHospitalER",
+      "displayName": { "text": "Sample ER Hospital", "languageCode": "en" },
+      "location": { "latitude": 41.882, "longitude": -87.628 },
+      "formattedAddress": "100 W Madison St, Chicago, IL",
+      "nationalPhoneNumber": "(312) 555-0100",
+      "types": ["hospital", "emergency_room", "health"],
+      "primaryType": "hospital",
+      "currentOpeningHours": { "openNow": true }
+    },
+    {
+      "id": "places/ChIJtestHospitalFar",
+      "displayName": { "text": "Far Hospital Outside Radius", "languageCode": "en" },
+      "location": { "latitude": 42.05, "longitude": -87.7 },
+      "formattedAddress": "Evanston, IL",
+      "types": ["hospital"],
+      "primaryType": "hospital"
+    }
+  ]
+}

@@ -2,9 +2,17 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 
 import { cacheGet, cacheKey, cacheSet, TTL_MS } from '../_shared/cache.ts';
 import { logError, logInfo, logWarn } from '../_shared/log.ts';
+import {
+  placesCacheGet,
+  placesCacheSet,
+  placesGridKey,
+  PLACES_TTL_MS,
+} from '../_shared/placesCache.ts';
 import { fetchCitizen } from '../_shared/providers/citizen.ts';
 import { fetchCrimeometer } from '../_shared/providers/crimeometer.ts';
 import { fetchDataminr } from '../_shared/providers/dataminr.ts';
+import { fetchGooglePlaces } from '../_shared/providers/placesGoogle.ts';
+import { fetchOsmPlaces } from '../_shared/providers/placesOsm.ts';
 import { fetchSpotCrime } from '../_shared/providers/spotcrime.ts';
 import { checkRateLimit } from '../_shared/rateLimit.ts';
 import type { ProviderResult, ProxyQuery } from '../_shared/types.ts';
@@ -60,7 +68,15 @@ Deno.serve(async (req) => {
       if (leaf === 'intel-proxy' && req.method === 'GET') {
         return json({
           ok: true,
-          routes: ['dataminr', 'citizen', 'crimeometer', 'spotcrime', 'status'],
+          routes: [
+            'dataminr',
+            'citizen',
+            'crimeometer',
+            'spotcrime',
+            'places',
+            'places-osm',
+            'status',
+          ],
         });
       }
       if (leaf === 'status') {
@@ -72,10 +88,25 @@ Deno.serve(async (req) => {
               env.USE_INTEL_MOCKS === 'true',
             crimeometer: Boolean(env.CRIMEOMETER_API_KEY) || env.USE_INTEL_MOCKS === 'true',
             spotcrime: Boolean(env.SPOTCRIME_API_KEY) || env.USE_INTEL_MOCKS === 'true',
+            places: Boolean(env.GOOGLE_PLACES_API_KEY) || env.USE_INTEL_MOCKS === 'true',
+            placesOsm: true,
           },
           mocks: env.USE_INTEL_MOCKS === 'true',
         });
       }
+    }
+
+    if (leaf === 'places' || leaf === 'places-osm') {
+      if (req.method !== 'POST') {
+        return json({ error: 'method_not_allowed' }, 405);
+      }
+      const body = await req.json();
+      const lat = Number(body.lat);
+      const lng = Number(body.lng);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+        return json({ error: 'invalid_query' }, 400);
+      }
+      return handlePlaces(leaf, lat, lng, env, userId);
     }
 
     const provider = leaf as ProviderName;
@@ -103,7 +134,6 @@ Deno.serve(async (req) => {
       cacheSet(key, result, ttl);
     }
 
-    // Ensure secrets never leak in payload
     assertNoSecrets(result);
     return json(result);
   } catch (error) {
@@ -113,6 +143,68 @@ Deno.serve(async (req) => {
     return json({ error: 'internal_error' }, 500);
   }
 });
+
+async function handlePlaces(
+  leaf: 'places' | 'places-osm',
+  lat: number,
+  lng: number,
+  env: Record<string, string>,
+  userId: string,
+): Promise<Response> {
+  const preferGoogle = leaf === 'places';
+  const providerKey = preferGoogle ? 'google' : 'osm';
+  const cacheKeyValue = placesGridKey(providerKey, lat, lng);
+  const cached = placesCacheGet<{
+    services: unknown[];
+    source: string;
+    attribution: string;
+  }>(cacheKeyValue);
+  if (cached) {
+    logInfo('places_cache_hit', { provider: providerKey, userId });
+    return json({ ...cached, cached: true });
+  }
+
+  if (preferGoogle) {
+    const apiKey = env.GOOGLE_PLACES_API_KEY;
+    if (!apiKey) {
+      logInfo('places_google_missing_fallback_osm', { userId });
+      return handlePlaces('places-osm', lat, lng, env, userId);
+    }
+    const result = await fetchGooglePlaces(lat, lng, apiKey);
+    if (result.error || result.places.length === 0) {
+      logWarn('places_google_fallback_osm', { error: result.error, userId });
+      return handlePlaces('places-osm', lat, lng, env, userId);
+    }
+    const payload = {
+      services: result.places,
+      source: 'google' as const,
+      attribution: 'Google',
+      fetchedAt: new Date().toISOString(),
+    };
+    placesCacheSet(cacheKeyValue, payload, PLACES_TTL_MS);
+    assertNoSecrets(payload);
+    return json(payload);
+  }
+
+  const osm = await fetchOsmPlaces(lat, lng);
+  if (osm.error) {
+    return json({
+      services: [],
+      source: 'osm',
+      attribution: '© OpenStreetMap contributors',
+      error: osm.error,
+      fetchedAt: new Date().toISOString(),
+    });
+  }
+  const payload = {
+    services: osm.places,
+    source: 'osm' as const,
+    attribution: '© OpenStreetMap contributors',
+    fetchedAt: new Date().toISOString(),
+  };
+  placesCacheSet(cacheKeyValue, payload, PLACES_TTL_MS);
+  return json(payload);
+}
 
 function configuredDataminr(env: Record<string, string>): boolean {
   if (env.USE_INTEL_MOCKS === 'true') return true;
@@ -154,9 +246,9 @@ function json(body: unknown, status = 200): Response {
   });
 }
 
-function assertNoSecrets(result: ProviderResult): void {
+function assertNoSecrets(result: unknown): void {
   const blob = JSON.stringify(result);
-  if (/(Bearer\s+\S+)|client_secret|sk_live|dmaToken/i.test(blob)) {
+  if (/(Bearer\s+\S+)|client_secret|sk_live|dmaToken|AIza[0-9A-Za-z_-]{20,}/i.test(blob)) {
     throw new Error('secret_leak_detected');
   }
 }

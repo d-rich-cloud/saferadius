@@ -139,17 +139,107 @@ Only:
 
 - `EXPO_PUBLIC_SUPABASE_URL`
 - `EXPO_PUBLIC_SUPABASE_ANON_KEY`
-- maps / places keys
-- mock flags
+- mock flags (`EXPO_PUBLIC_USE_INTEL_MOCKS`)
+
+Paid Places / intel keys stay in Supabase secrets only — never `EXPO_PUBLIC_*`.
+
+## Milestone 4–5: Map UI + emergency services
+
+### New proxy routes
+
+```
+App (JWT) → intel-proxy
+              ├─ /places        Google Places API (New) Nearby Search
+              ├─ /places-osm    OpenStreetMap Overpass fallback
+              └─ …prior intel routes
+```
+
+- `/places` falls back to `/places-osm` when `GOOGLE_PLACES_API_KEY` is missing or Google fails.
+- Auth, rate limit, and no-secret-in-payload rules are unchanged.
+
+### Supabase secret (new)
+
+| Secret                  | Purpose                                   |
+| ----------------------- | ----------------------------------------- |
+| `GOOGLE_PLACES_API_KEY` | Places API (New) key — Edge Function only |
+
+```bash
+supabase secrets set GOOGLE_PLACES_API_KEY=...
+supabase functions deploy intel-proxy
+```
+
+### Places API (New) — request shape & cost
+
+Verified against Google Nearby Search docs (2026-11):
+
+- `POST https://places.googleapis.com/v1/places:searchNearby`
+- Headers: `X-Goog-Api-Key`, **required** `X-Goog-FieldMask`
+- Body: `includedTypes`, `maxResultCount` (3), `rankPreference: DISTANCE`, `locationRestriction.circle` (radius ≤ 16_000 m ≈ 10 mi)
+
+**Field mask used (controls SKU / cost):**
+
+```
+places.id,places.displayName,places.location,places.formattedAddress,
+places.nationalPhoneNumber,places.internationalPhoneNumber,
+places.types,places.primaryType,places.currentOpeningHours.openNow
+```
+
+Do not use `*` — that bills for every field. Request only the types you need (`hospital`, `police`, `fire_station`, `urgent_care`) in separate nearby calls.
+
+### Google / OSM terms & attribution
+
+- **Google:** show “Google” attribution in the Services tab when results come from Google. Cache Place content ≤ 30 days per Google Maps Platform terms; we use **24h** server cache (shorter). Place IDs may be stored longer; we do not persist beyond the Edge Function memory cache in this milestone.
+- **OSM:** identify the app with a clear `User-Agent`, keep Overpass queries small (`out center tags 40`), cache responses, attribute **© OpenStreetMap contributors**.
+
+### Caching rules (why)
+
+| Layer  | Key                              | TTL / trigger                             | Why                                                                            |
+| ------ | -------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------ |
+| Server | `places:{google\|osm}:~1km grid` | 24h                                       | Cut Places bill; stay under Google’s 30-day content ceiling; Overpass courtesy |
+| Client | React Query grid cell            | Refetch only after user moves **> 500 m** | Field users walk/drive; avoid spam on GPS jitter                               |
+
+Search is independent of the threat radius: always outward to ~10 miles, nearest **3** per type.
+
+### ER flag honesty
+
+- OSM: `hasEmergencyDept` only when `emergency=yes` (or `emergency:ward=yes`).
+- Google: only when `types` includes an explicit `emergency_room` / `emergency` token. Nearby Search does **not** otherwise confirm an ER — UI shows “Emergency services not confirmed — call ahead”. Never guess.
+
+### Services kind styling
+
+Neutral/green tones in `sourceStyles.ts` (`SERVICE_STYLES`): cross / shield / flame — never look like threat markers.
+
+### Libraries added (M4/M5)
+
+| Package                        | Version | Why                                                                                     |
+| ------------------------------ | ------- | --------------------------------------------------------------------------------------- |
+| `@gorhom/bottom-sheet`         | ^5.2.14 | Maintained sheet with peek/half/full snap points; works with Reanimated 4 / Expo SDK 58 |
+| `expo-clipboard`               | ~58.0.4 | Copy address/coords on 911 sheet (`npx expo install`)                                   |
+| `expo-keep-awake`              | ~58.0.3 | Settings “keep screen awake” (off by default)                                           |
+| `react-native-gesture-handler` | ~3.3.0  | Peer of gorhom bottom sheet (`npx expo install`)                                        |
+
+**Clustering:** custom grid clustering in `clusterIncidents.ts` (not `react-native-map-clustering`) so team reports are **never** clustered with official/intel markers. Clusters show count + highest severity.
+
+**Map:** still `react-native-maps` 1.26.x/1.29.x; web keeps non-map list fallback (`MapHomeScreen.web.tsx`).
+
+### Field UX notes
+
+- 911 button → confirmation sheet → `tel:911` dialer only after tap (never auto-dial).
+- Night mode (dim, red-shifted) + keep-awake toggles in Settings.
+- DEMO DATA banner when freshness is `mock`; offline pill when serving threat cache.
 
 ## Verification status (3B)
 
-| Provider               | Docs                        | Live                 | Tests                          |
-| ---------------------- | --------------------------- | -------------------- | ------------------------------ |
-| Dataminr Pulse         | Gateway + Chronicle mapping | No credentials here  | Mapper + partition fixtures    |
-| Dataminr First Alert   | Stub / configurable         | N/A                  | Field-map mapper               |
-| Citizen                | Configurable map only       | Dormant              | Fixture mapper                 |
-| Crimeometer            | Official site + Postman     | No key               | Fixture mapper                 |
-| SpotCrime (proxy)      | spotcrime.io docs           | No key               | Mapper                         |
-| Team reports           | SQL RLS                     | Needs local Supabase | Mapping + aggregator isolation |
-| Proxy cache/rate limit | N/A                         | Unit                 | Jest                           |
+| Provider               | Docs                        | Live                 | Tests                           |
+| ---------------------- | --------------------------- | -------------------- | ------------------------------- |
+| Dataminr Pulse         | Gateway + Chronicle mapping | No credentials here  | Mapper + partition fixtures     |
+| Dataminr First Alert   | Stub / configurable         | N/A                  | Field-map mapper                |
+| Citizen                | Configurable map only       | Dormant              | Fixture mapper                  |
+| Crimeometer            | Official site + Postman     | No key               | Fixture mapper                  |
+| SpotCrime (proxy)      | spotcrime.io docs           | No key               | Mapper                          |
+| Team reports           | SQL RLS                     | Needs local Supabase | Mapping + aggregator isolation  |
+| Proxy cache/rate limit | N/A                         | Unit                 | Jest                            |
+| Google Places (New)    | Nearby Search docs 2026-11  | Fixture only here    | normalizeGoogle + fixtures      |
+| OSM Overpass           | overpass-api.de             | Fixture only here    | normalizeOsm + fixtures         |
+| Map filters / empty    | N/A                         | Unit                 | filterIncidents + store persist |
+| Clustering isolation   | N/A                         | Unit                 | clusterIncidents                |

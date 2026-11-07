@@ -5,7 +5,10 @@ import { env } from '@/lib/env';
 export type ProxyProviderId = 'dataminr' | 'citizen' | 'crimeometer' | 'spotcrime';
 
 export type ProxyStatusResponse = {
-  providers: Record<ProxyProviderId, boolean>;
+  providers: Record<ProxyProviderId, boolean> & {
+    places?: boolean;
+    placesOsm?: boolean;
+  };
   mocks?: boolean;
 };
 

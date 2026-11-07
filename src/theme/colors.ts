@@ -42,6 +42,20 @@ export const colors = {
     radiusStroke: palette.teal500,
     overlay: 'rgba(0, 0, 0, 0.65)',
   },
+  /** High-contrast night mode: dim, red-shifted for low-light field use. */
+  night: {
+    text: '#FFCDD2',
+    textSecondary: '#E57373',
+    background: '#1A0A0A',
+    surface: '#2A1010',
+    border: '#5D1A1A',
+    tint: '#EF5350',
+    danger: '#FF1744',
+    warning: '#FF8A65',
+    radiusFill: 'rgba(239, 83, 80, 0.18)',
+    radiusStroke: '#EF5350',
+    overlay: 'rgba(20, 0, 0, 0.72)',
+  },
 } as const;
 
 export type ColorSchemeName = keyof typeof colors;

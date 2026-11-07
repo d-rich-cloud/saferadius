@@ -124,6 +124,16 @@ export async function loadActiveTeamReports(teamId: string): Promise<TeamReportR
   return (data ?? []) as TeamReportRow[];
 }
 
+export async function resolveTeamReport(reportId: string): Promise<void> {
+  if (!isSupabaseConfigured()) throw new Error('Supabase not configured');
+  const supabase = getSupabase();
+  const { error } = await supabase
+    .from('team_reports')
+    .update({ resolved_at: new Date().toISOString() })
+    .eq('id', reportId);
+  if (error) throw error;
+}
+
 export async function createTeamReport(input: {
   teamId: string;
   category: TeamReportCategory;

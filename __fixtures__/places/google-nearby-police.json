@@ -1,0 +1,21 @@
+{
+  "places": [
+    {
+      "id": "places/ChIJtestPolice1",
+      "displayName": { "text": "Chicago Police Department - 18th District", "languageCode": "en" },
+      "location": { "latitude": 41.903, "longitude": -87.632 },
+      "formattedAddress": "1160 N Larrabee St, Chicago, IL",
+      "nationalPhoneNumber": "(312) 742-5870",
+      "types": ["police", "point_of_interest", "establishment"],
+      "primaryType": "police"
+    },
+    {
+      "id": "places/ChIJtestPolice2",
+      "displayName": { "text": "Near North Police", "languageCode": "en" },
+      "location": { "latitude": 41.891, "longitude": -87.62 },
+      "formattedAddress": "Chicago, IL",
+      "types": ["police"],
+      "primaryType": "police"
+    }
+  ]
+}

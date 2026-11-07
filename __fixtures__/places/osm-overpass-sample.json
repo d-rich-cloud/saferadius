@@ -1,0 +1,72 @@
+{
+  "elements": [
+    {
+      "type": "node",
+      "id": 1001,
+      "lat": 41.8947,
+      "lon": -87.6215,
+      "tags": {
+        "amenity": "hospital",
+        "name": "Northwestern Memorial Hospital",
+        "emergency": "yes",
+        "phone": "+1-312-926-2000",
+        "addr:street": "E Huron St",
+        "addr:housenumber": "251",
+        "addr:city": "Chicago"
+      }
+    },
+    {
+      "type": "node",
+      "id": 1002,
+      "lat": 41.882,
+      "lon": -87.628,
+      "tags": {
+        "amenity": "hospital",
+        "name": "Hospital Without ER Tag",
+        "addr:city": "Chicago"
+      }
+    },
+    {
+      "type": "node",
+      "id": 2001,
+      "lat": 41.903,
+      "lon": -87.632,
+      "tags": {
+        "amenity": "police",
+        "name": "18th District",
+        "phone": "+1-312-742-5870"
+      }
+    },
+    {
+      "type": "way",
+      "id": 3001,
+      "center": { "lat": 41.885, "lon": -87.64 },
+      "tags": {
+        "amenity": "fire_station",
+        "name": "CFD Engine 13"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4001,
+      "lat": 41.89,
+      "lon": -87.63,
+      "tags": {
+        "healthcare": "urgent_care",
+        "name": "CityMD Urgent Care",
+        "phone": "+1-312-555-0199"
+      }
+    },
+    {
+      "type": "node",
+      "id": 5001,
+      "lat": 42.1,
+      "lon": -87.8,
+      "tags": {
+        "amenity": "hospital",
+        "name": "Too Far Hospital",
+        "emergency": "yes"
+      }
+    }
+  ]
+}

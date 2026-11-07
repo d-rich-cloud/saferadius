@@ -1,11 +1,12 @@
+import type { EmergencyServiceType } from '@/types/services';
 import type { ThreatSeverity, ThreatSourceKind } from '@/types/threat';
 
 /**
- * Single source of truth for M3B / M4 map + list styling.
- * Shape + label differ by kind so color-blind users are not relying on hue alone.
+ * Single source of truth for M3B / M4 / M5 map + list styling.
+ * Shape and label differ by kind so color-blind users are not relying on hue alone.
  */
 
-export type MarkerShape = 'circle' | 'diamond' | 'pin';
+export type MarkerShape = 'circle' | 'diamond' | 'pin' | 'cross' | 'shield' | 'flame';
 
 export type SourceStyle = {
   kind: ThreatSourceKind;
@@ -18,6 +19,15 @@ export type SourceStyle = {
   legendTextLight: string;
   legendTextDark: string;
   severityColors: Record<ThreatSeverity, string>;
+};
+
+export type ServiceStyle = {
+  type: EmergencyServiceType;
+  label: string;
+  shape: MarkerShape;
+  color: string;
+  legendTextLight: string;
+  legendTextDark: string;
 };
 
 export const SOURCE_STYLES: Record<ThreatSourceKind, SourceStyle> = {
@@ -85,5 +95,50 @@ export const SOURCE_LEGEND_ITEMS = (Object.keys(SOURCE_STYLES) as ThreatSourceKi
     label: SOURCE_STYLES[kind].label,
     shape: SOURCE_STYLES[kind].shape,
     color: SOURCE_STYLES[kind].severityColors[3],
+  }),
+);
+
+/** Neutral/green tones so services never look like threat markers. */
+export const SERVICE_STYLES: Record<EmergencyServiceType, ServiceStyle> = {
+  hospital: {
+    type: 'hospital',
+    label: 'Hospital',
+    shape: 'cross',
+    color: '#2E7D32',
+    legendTextLight: '#1B5E20',
+    legendTextDark: '#A5D6A7',
+  },
+  police: {
+    type: 'police',
+    label: 'Police',
+    shape: 'shield',
+    color: '#455A64',
+    legendTextLight: '#37474F',
+    legendTextDark: '#B0BEC5',
+  },
+  fire: {
+    type: 'fire',
+    label: 'Fire station',
+    shape: 'flame',
+    color: '#00695C',
+    legendTextLight: '#004D40',
+    legendTextDark: '#80CBC4',
+  },
+  urgent_care: {
+    type: 'urgent_care',
+    label: 'Urgent care (not ER)',
+    shape: 'cross',
+    color: '#558B2F',
+    legendTextLight: '#33691E',
+    legendTextDark: '#C5E1A5',
+  },
+};
+
+export const SERVICE_LEGEND_ITEMS = (Object.keys(SERVICE_STYLES) as EmergencyServiceType[]).map(
+  (type) => ({
+    type,
+    label: SERVICE_STYLES[type].label,
+    shape: SERVICE_STYLES[type].shape,
+    color: SERVICE_STYLES[type].color,
   }),
 );

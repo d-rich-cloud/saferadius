@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 
+import { fetchPlacesStatus } from '@/features/services/placesClient';
 import { fetchProxyStatus } from '@/features/threats/intel/proxyClient';
 import { SOURCE_CATALOG } from '@/features/threats/sourceCatalog';
 import { formatTimeAgo } from '@/utils/time';
@@ -16,6 +17,7 @@ import { useIntelSourcesStore, type IntelSourceId } from '@/store/intelSourcesSt
 import { useThemeColors } from '@/theme/useThemeColors';
 import { SourceLegend } from '@/theme/SourceLegend';
 import { labelForKind } from '@/theme/sourceStyles';
+import type { PlacesProviderStatus } from '@/types/services';
 
 export default function IntelSourcesScreen() {
   const colors = useThemeColors();
@@ -25,11 +27,12 @@ export default function IntelSourcesScreen() {
   const setEnabled = useIntelSourcesStore((s) => s.setEnabled);
   const setConfigured = useIntelSourcesStore((s) => s.setConfigured);
   const [loading, setLoading] = useState(true);
+  const [placesStatus, setPlacesStatus] = useState<PlacesProviderStatus>('not_configured');
 
   useEffect(() => {
     let alive = true;
     void (async () => {
-      const status = await fetchProxyStatus();
+      const [status, places] = await Promise.all([fetchProxyStatus(), fetchPlacesStatus()]);
       if (!alive) return;
       if (status?.providers) {
         setConfigured({
@@ -56,6 +59,11 @@ export default function IntelSourcesScreen() {
           team: true,
           mock: true,
         });
+      }
+      if (places) {
+        setPlacesStatus(places.places);
+      } else {
+        setPlacesStatus('osm');
       }
       setLoading(false);
     })();
@@ -123,12 +131,34 @@ export default function IntelSourcesScreen() {
         );
       })}
 
+      <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <Text style={[styles.name, { color: colors.text }]}>Places (emergency services)</Text>
+        <Text style={{ color: colors.textSecondary, lineHeight: 20 }}>
+          Nearest hospitals, police, and fire stations. Primary: Google Places API (New) via
+          intel-proxy `/places`. Fallback: OpenStreetMap Overpass via `/places-osm`.
+        </Text>
+        <Text style={{ color: colors.textSecondary, fontWeight: '600', fontSize: 13 }}>
+          Status:{' '}
+          {placesStatus === 'google'
+            ? 'Google Places configured'
+            : placesStatus === 'osm'
+              ? 'Using OpenStreetMap Overpass (Google key not set or failed)'
+              : placesStatus === 'error'
+                ? 'Error contacting proxy'
+                : 'Not configured'}
+        </Text>
+        <Text style={{ color: colors.textSecondary, fontSize: 12 }}>
+          Attribution shown in the Services tab per provider terms (Google / © OpenStreetMap
+          contributors).
+        </Text>
+      </View>
+
       <SourceLegend />
 
       <Pressable
         onPress={() => {
           setLoading(true);
-          void fetchProxyStatus().then((status) => {
+          void Promise.all([fetchProxyStatus(), fetchPlacesStatus()]).then(([status, places]) => {
             if (status?.providers) {
               setConfigured({
                 dataminr: status.providers.dataminr,
@@ -137,6 +167,7 @@ export default function IntelSourcesScreen() {
                 spotcrime: status.providers.spotcrime,
               });
             }
+            if (places) setPlacesStatus(places.places);
             setLoading(false);
           });
         }}
