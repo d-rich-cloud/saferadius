@@ -15,11 +15,27 @@ function readEnv(name: string): string | undefined {
       return process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY;
     case 'EXPO_PUBLIC_GOOGLE_PLACES_API_KEY':
       return process.env.EXPO_PUBLIC_GOOGLE_PLACES_API_KEY;
-    case 'EXPO_PUBLIC_SPOTCRIME_API_KEY':
-      return process.env.EXPO_PUBLIC_SPOTCRIME_API_KEY;
+    case 'EXPO_PUBLIC_SPOTCRIME_KEY':
+      return process.env.EXPO_PUBLIC_SPOTCRIME_KEY;
+    case 'EXPO_PUBLIC_USE_MOCK_THREATS':
+      return process.env.EXPO_PUBLIC_USE_MOCK_THREATS;
     default:
       return undefined;
   }
+}
+
+function readFlag(name: string): boolean | undefined {
+  const value = readEnv(name)?.trim().toLowerCase();
+  if (value === undefined || value === '') {
+    return undefined;
+  }
+  if (value === 'true' || value === '1' || value === 'yes') {
+    return true;
+  }
+  if (value === 'false' || value === '0' || value === 'no') {
+    return false;
+  }
+  return undefined;
 }
 
 export const env = {
@@ -27,5 +43,11 @@ export const env = {
   supabaseAnonKey: readEnv('EXPO_PUBLIC_SUPABASE_ANON_KEY'),
   googleMapsApiKey: readEnv('EXPO_PUBLIC_GOOGLE_MAPS_API_KEY'),
   googlePlacesApiKey: readEnv('EXPO_PUBLIC_GOOGLE_PLACES_API_KEY'),
-  spotCrimeApiKey: readEnv('EXPO_PUBLIC_SPOTCRIME_API_KEY'),
+  /** SpotCrime API key — visible in the JS bundle; proxy before release. */
+  spotCrimeApiKey: readEnv('EXPO_PUBLIC_SPOTCRIME_KEY'),
+  /**
+   * Force mock threats on/off. `undefined` means default policy:
+   * enable mock in __DEV__ when no real provider covers the area.
+   */
+  useMockThreats: readFlag('EXPO_PUBLIC_USE_MOCK_THREATS'),
 } as const;

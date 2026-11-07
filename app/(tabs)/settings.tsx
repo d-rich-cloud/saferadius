@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Link } from 'expo-router';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useRadiusStore } from '@/store/radiusStore';
 import { useThemeColors } from '@/theme/useThemeColors';
@@ -14,8 +15,20 @@ export default function SettingsScreen() {
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <Text style={[styles.title, { color: colors.text }]}>Settings</Text>
       <Text style={[styles.body, { color: colors.textSecondary }]}>
-        Milestone 1–2 foundation. Auth, teams, and data providers arrive in later milestones.
+        Milestone 3 threat providers are available via the debug screen in development builds.
       </Text>
+
+      {__DEV__ ? (
+        <Link href="/debug-threats" asChild>
+          <Pressable
+            style={[styles.devLink, { backgroundColor: colors.tint }]}
+            accessibilityRole="button"
+            accessibilityLabel="Open threat debug screen"
+          >
+            <Text style={styles.devLinkText}>Open threat debug screen</Text>
+          </Pressable>
+        </Link>
+      ) : null}
 
       <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
         <Text style={[styles.cardTitle, { color: colors.text }]}>Saved search radius</Text>
@@ -69,5 +82,17 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 18,
     marginTop: 4,
+  },
+  devLink: {
+    minHeight: 48,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 16,
+  },
+  devLinkText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '700',
   },
 });

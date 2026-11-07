@@ -1,0 +1,22 @@
+{
+  "crimes": [
+    {
+      "cdid": 285636408,
+      "type": "Assault",
+      "date": "06/02/26 09:17 PM",
+      "address": "15600 BLK OLD COLUMBIA PIKE",
+      "link": "https://spotcrime.com/crime/285636408-965bf3969effb73027bded29be470326",
+      "lat": 39.11131,
+      "lon": -76.932
+    },
+    {
+      "cdid": 285636409,
+      "type": "Theft",
+      "date": "06/02/26 08:05 AM",
+      "address": "100 BLK MAIN ST",
+      "link": "https://spotcrime.com/crime/285636409-example",
+      "lat": 39.112,
+      "lon": -76.933
+    }
+  ]
+}

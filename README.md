@@ -6,7 +6,9 @@ Cross-platform mobile app (iOS & Android) that shows the most current criminal-t
 
 ## Status
 
-Milestone **1** (project setup) and **2** (location + radius selector) are implemented. Later milestones (threat providers, services, auth/teams, chat) are stubbed as folders only.
+Milestones **1–3** are implemented (setup, location/radius, threat providers). Map markers / bottom sheet UI, services, auth/teams, and chat are not built yet.
+
+See `DEVELOPMENT_NOTES.md` for provider dataset ids, lag notes, and key warnings.
 
 ## Prerequisites
 
@@ -42,7 +44,27 @@ npm run web
 npm run typecheck
 npm run lint
 npm run format:check
+npm test
 ```
+
+### Threat debug screen (Milestone 3)
+
+1. `npm start` → open on a device/simulator
+2. Allow location (or simulate coordinates — see city points below)
+3. Settings → **Open threat debug screen** (dev only)
+4. Confirm freshness, provider statuses, and incident list
+
+Simulated coordinates:
+
+| City                    | Lat     | Lng       |
+| ----------------------- | ------- | --------- |
+| Chicago (City Hall)     | 41.8781 | -87.6298  |
+| NYC (Times Square)      | 40.7580 | -73.9855  |
+| Los Angeles (City Hall) | 34.0522 | -118.2437 |
+
+Set `EXPO_PUBLIC_USE_MOCK_THREATS=true` to force mock data anywhere.
+
+**Note:** The default lookback is 7 days. Chicago/NYC/LA open-data often lag longer than that, so the list may be empty while freshness shows `stale`. For verification of real rows, temporarily call with a longer window (debug shows provider `newestRecordAt`) or force mock.
 
 ## Milestone 2 manual test checklist
 
