@@ -37,6 +37,12 @@ export async function writeThreatCache(
   }
 }
 
+export async function clearThreatCache(): Promise<void> {
+  const keys = await AsyncStorage.getAllKeys();
+  const mine = keys.filter((key) => key.startsWith(`${CACHE_PREFIX}:`) || key === CACHE_PREFIX);
+  if (mine.length > 0) await AsyncStorage.multiRemove(mine);
+}
+
 export function roundCoord(value: number): number {
   return Math.round(value * 1000) / 1000;
 }

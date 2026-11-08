@@ -29,7 +29,12 @@ export async function performSignOutHygiene(queryClient: QueryClient): Promise<v
   }
 
   useTeamStore.getState().setActiveTeamId(null);
-  useTeamStore.setState({ teams: [], members: [], myRole: null, removedNotice: null });
+  useTeamStore.setState({
+    teams: [],
+    members: [],
+    myRole: null,
+    removedNotice: null,
+  });
 
   queryClient.clear();
 

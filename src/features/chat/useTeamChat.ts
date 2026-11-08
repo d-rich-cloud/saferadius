@@ -10,6 +10,7 @@ import {
 } from '@/features/chat/api';
 import { countUnread, dedupeOptimistic, mergeMessagesById } from '@/features/chat/pagination';
 import { useAuthStore } from '@/features/auth/authStore';
+import { nextRealtimeTopic } from '@/lib/realtimeTopic';
 import { getSupabase, isSupabaseConfigured } from '@/lib/supabase';
 import type { MessageKind, TeamMessage } from '@/types/team';
 
@@ -52,7 +53,7 @@ export function useTeamChat(teamId: string | null, chatVisible: boolean) {
     if (!teamId || !isSupabaseConfigured() || appState !== 'active') return;
     const supabase = getSupabase();
     const channel = supabase
-      .channel(`chat:${teamId}`)
+      .channel(nextRealtimeTopic(`chat:${teamId}`))
       .on(
         'postgres_changes',
         {

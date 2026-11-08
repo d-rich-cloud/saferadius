@@ -1,6 +1,6 @@
 import BottomSheet, { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { forwardRef, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Dimensions, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { EmptyState } from '@/features/map/filterIncidents';
@@ -61,6 +61,12 @@ export const MapBottomSheet = forwardRef<BottomSheet, Props>(function MapBottomS
   const snapPoints = useMemo(() => [88 + insets.bottom, '48%', '88%'], [insets.bottom]);
   const peekOnly = snapIndex === 0;
   const chatVisible = tab === 'team' && snapIndex > 0;
+  const panelHeight = useMemo(() => {
+    const fraction = snapIndex >= 2 ? 0.88 : 0.48;
+    const windowHeight = Dimensions.get('window').height;
+    // Handle, tabs, and the tab bar that overlays the bottom of the sheet.
+    return Math.max(180, Math.round(windowHeight * fraction - 160 - insets.bottom));
+  }, [insets.bottom, snapIndex]);
 
   return (
     <BottomSheet
@@ -101,37 +107,42 @@ export const MapBottomSheet = forwardRef<BottomSheet, Props>(function MapBottomS
         ))}
       </View>
 
-      <BottomSheetScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32 }}>
-        {tab === 'threats' ? (
-          <ThreatsListPanel
-            incidents={filteredIncidents}
-            kindCounts={kindCounts}
-            emptyState={emptyState}
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-            onSelect={onSelectThreat}
-            peekOnly={peekOnly}
-          />
-        ) : null}
-        {tab === 'services' ? (
-          <ServicesListPanel
-            services={services}
-            attribution={attribution}
-            peekOnly={peekOnly}
-            onShare={onShareService}
-          />
-        ) : null}
-        {tab === 'team' ? (
-          <TeamListPanel
-            teamReports={teamReports}
-            peekOnly={peekOnly}
-            onResolved={onTeamResolved}
-            chatVisible={chatVisible}
-            unreadCount={unreadCount}
-            onOpenCard={onOpenCardOnMap}
-          />
-        ) : null}
-      </BottomSheetScrollView>
+      {tab === 'team' && !peekOnly ? (
+        <TeamListPanel
+          teamReports={teamReports}
+          onResolved={onTeamResolved}
+          chatVisible={chatVisible}
+          unreadCount={unreadCount}
+          onOpenCard={onOpenCardOnMap}
+          sheetScroll
+          panelHeight={panelHeight}
+        />
+      ) : (
+        <BottomSheetScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32 }}>
+          {tab === 'threats' ? (
+            <ThreatsListPanel
+              incidents={filteredIncidents}
+              kindCounts={kindCounts}
+              emptyState={emptyState}
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              onSelect={onSelectThreat}
+              peekOnly={peekOnly}
+            />
+          ) : null}
+          {tab === 'services' ? (
+            <ServicesListPanel
+              services={services}
+              attribution={attribution}
+              peekOnly={peekOnly}
+              onShare={onShareService}
+            />
+          ) : null}
+          {tab === 'team' ? (
+            <TeamListPanel teamReports={teamReports} peekOnly unreadCount={unreadCount} />
+          ) : null}
+        </BottomSheetScrollView>
+      )}
     </BottomSheet>
   );
 });

@@ -101,6 +101,37 @@ See `docs/VERIFY_LOCALLY.md` when Docker/CLI unavailable in CI agents.
 
 Settings → **Stress: 300 map markers** (hidden in production). On Android emulator: enable Perf Monitor, toggle stress, pan map, record fps. Steps for Dave if agent cannot measure.
 
+## First user-test version requirements — do not miss
+
+Before the first user test, include:
+
+- Clear visual ways to distinguish individual team members on the map and in team views.
+- A way to designate a teammate's location as the team's asset; make the marker identifiable but not a bullseye/target symbol.
+- A user-operated emergency zero/zeroize action for situations involving phone compromise, confiscation, or risk of harm, plus an authorized teammate's ability to remotely initiate zeroization if a phone is accidentally lost. Define exactly what is erased (app data vs. device data), authorization, confirmation, and failure/offline behavior before implementation; do not imply a remote wipe is guaranteed.
+
+Teammate markers use a stable color and the person's initial on the map, in the team sheet, and on the Teams screen. The shared team asset is `teams.asset_user_id`. Owner and admin set or clear it through `set_team_asset`; other members see it and cannot edit it. The database rejects a non-member, and removing that member or deleting the user clears the pointer. The asset glyph is a square with a small flag bar, not a circle or bullseye. There is no generated Database types file; `Team.asset_user_id` in `src/types/team.ts` is the app type.
+
+Local app-data clearing is implemented in Settings as “Clear app data on this phone.” The person using the phone types ZEROIZE and then presses the button. Cancel does nothing. It is not remote zeroization, not a device wipe, and not account deletion.
+
+What this phone clears, even if the network fails: the sign-in session in app state, the query cache (teams, members, messages, locations), the active team and member list, location-sharing state, map filters, search radius, appearance and field switches, intel last-success timestamps, the disclaimer acknowledgement, cached threat results, the unsent chat draft, and any stored Supabase auth-token key. The shared team asset stays on the team row.
+
+Server cleanup, only while this phone is still signed in: this user’s live location row and this user’s push-token rows. If either call fails, the screen says so and still finishes the local clear. The account, teams, memberships, and chat history are not deleted. The delete-account function is not called. A teammate cannot start this. There is no remote wipe.
+
+Still not implemented, and not to be described as guaranteed: an authorized teammate remotely clearing another phone. That needs a separate product decision, an explicit owner or admin rule, a security review, and a way to record the request without storing secrets. A phone that is off, offline, or never checks in cannot be cleared from anywhere else. This app cannot erase iOS or Android, photos, or other apps. This local action does not write an audit record.
+
+Night-vision mode is deferred until Dave gathers the target NVG information and limitations and evaluates the existing contrast mode. Do not claim NOD compatibility or safety without testing on the intended phone and equipment.
+
+### Possible feature: Zello Work push-to-talk
+
+Explore embedding Zello Work push-to-talk in SafeRadius as a possible feature; this is not yet committed for the first user-test release.
+
+- The official Zello Mobile SDK supports React Native, iOS, and Android. Integration requires access to a Zello Work network and its authorized configuration; having the standalone Zello app alone is not sufficient for embedded PTT.
+- Zello requires its branding on screens that reference Zello features and approval before distributing an app with the SDK. Confirm current SDK access, licensing/account eligibility, supported OS versions, branding, and approval requirements directly with Zello before implementation or release.
+- Treat this as a native mobile integration, not a simple deep link. Confirm SDK compatibility with the current Expo app and required native capabilities/build configuration before estimating or committing to it.
+- Define how Zello channels map to SafeRadius teams, what happens when Zello is unavailable or the user is offline, and which app provides emergency communication. Do not imply PTT or emergency delivery is guaranteed.
+
+Reference: https://sdk.zello.com/ and https://zello.com/developers/.
+
 ## Roadmap
 
 - Background alerts when entering a high-activity area

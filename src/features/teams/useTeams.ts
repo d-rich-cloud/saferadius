@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 
 import { useAuthStore } from '@/features/auth/authStore';
 import { fetchMyTeams, fetchTeamMembers } from '@/features/teams/api';
+import { nextRealtimeTopic } from '@/lib/realtimeTopic';
 import { getSupabase, isSupabaseConfigured } from '@/lib/supabase';
 import { useTeamStore } from '@/store/teamStore';
 
@@ -38,7 +39,7 @@ export function useTeamsBootstrap() {
     if (!user || !isSupabaseConfigured()) return;
     const supabase = getSupabase();
     const channel = supabase
-      .channel(`membership:${user.id}`)
+      .channel(nextRealtimeTopic(`membership:${user.id}`))
       .on(
         'postgres_changes',
         {
@@ -57,6 +58,20 @@ export function useTeamsBootstrap() {
           }
         },
       )
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'teams' }, (payload) => {
+        const next = payload.new as { id?: string; asset_user_id?: string | null };
+        if (!next.id) return;
+        const current = useTeamStore.getState().teams;
+        if (!current.some((team) => team.id === next.id)) return;
+        useTeamStore
+          .getState()
+          .setTeams(
+            current.map((team) =>
+              team.id === next.id ? { ...team, asset_user_id: next.asset_user_id ?? null } : team,
+            ),
+          );
+        void queryClient.invalidateQueries({ queryKey: ['my-teams', user.id] });
+      })
       .subscribe();
     return () => {
       void supabase.removeChannel(channel);

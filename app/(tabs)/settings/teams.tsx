@@ -20,8 +20,11 @@ import {
   regenerateInviteCode,
   removeMember,
   setMemberRole,
+  setTeamAsset,
 } from '@/features/teams/api';
 import { inviteCodeSchema, teamNameSchema } from '@/features/teams/validators';
+import { MemberBadge } from '@/features/teams/MemberBadge';
+import { canEditTeamAsset, memberDisplayName } from '@/features/teams/memberIdentity';
 import { useTeamsBootstrap } from '@/features/teams/useTeams';
 import { useTeamStore } from '@/store/teamStore';
 import { useThemeColors } from '@/theme/useThemeColors';
@@ -43,6 +46,8 @@ export default function TeamsScreen() {
   const active = teams.find((t) => t.id === activeTeamId) ?? null;
   const myRole =
     (members.find((m) => m.user_id === user?.id)?.role as TeamRole | undefined) ?? null;
+  const assetUserId = active?.asset_user_id ?? null;
+  const canEditAsset = canEditTeamAsset(myRole);
 
   const loadMembers = async (teamId: string) => {
     const rows = await fetchTeamMembers(teamId);
@@ -214,64 +219,114 @@ export default function TeamsScreen() {
           </View>
 
           <Text style={[styles.cardTitle, { color: colors.text, marginTop: 8 }]}>Members</Text>
-          {members.map((m) => (
-            <View key={m.user_id} style={styles.memberRow}>
-              <View style={{ flex: 1 }}>
-                <Text style={{ color: colors.text, fontWeight: '700' }}>
-                  {m.profiles?.display_name ?? m.user_id.slice(0, 8)}
-                </Text>
-                <Text style={{ color: colors.textSecondary, fontSize: 12 }}>{m.role}</Text>
-              </View>
-              {myRole === 'owner' && m.user_id !== user?.id ? (
-                <Pressable
-                  onPress={() =>
-                    void setMemberRole(
-                      active.id,
-                      m.user_id,
-                      m.role === 'admin' ? 'member' : 'admin',
-                    )
-                      .then(() => loadMembers(active.id))
-                      .catch((e: unknown) =>
-                        setError(e instanceof Error ? e.message : 'Role change failed'),
-                      )
-                  }
-                >
-                  <Text style={{ color: colors.tint, fontWeight: '700' }}>
-                    {m.role === 'admin' ? 'Make member' : 'Make admin'}
+          {members.map((m) => {
+            const name = memberDisplayName(m.profiles?.display_name, m.user_id);
+            const isAsset = m.user_id === assetUserId;
+            return (
+              <View
+                key={m.user_id}
+                style={styles.memberRow}
+                accessible
+                accessibilityLabel={`${isAsset ? 'Team asset. ' : ''}${name}, ${m.role}. Shown with a colored initial.`}
+              >
+                <MemberBadge
+                  userId={m.user_id}
+                  displayName={m.profiles?.display_name}
+                  isAsset={isAsset}
+                  size={36}
+                />
+                <View style={{ flex: 1 }}>
+                  <Text style={{ color: colors.text, fontWeight: '700' }}>{name}</Text>
+                  <Text style={{ color: colors.textSecondary, fontSize: 12 }}>
+                    {m.role}
+                    {isAsset ? ' · team asset' : ''}
                   </Text>
-                </Pressable>
-              ) : null}
-              {myRole === 'owner' && m.role !== 'owner' && m.user_id !== user?.id ? (
-                <Pressable
-                  onPress={() =>
-                    void setMemberRole(active.id, m.user_id, 'owner')
-                      .then(() => loadMembers(active.id))
-                      .catch((e: unknown) =>
-                        setError(e instanceof Error ? e.message : 'Transfer failed'),
+                </View>
+                {canEditAsset ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                      isAsset ? `Clear team asset for ${name}` : `Mark ${name} as the team asset`
+                    }
+                    onPress={() => {
+                      const next = isAsset ? null : m.user_id;
+                      void setTeamAsset(active.id, next)
+                        .then((team) => {
+                          const current = useTeamStore.getState().teams;
+                          useTeamStore
+                            .getState()
+                            .setTeams(
+                              current.map((row) =>
+                                row.id === team.id
+                                  ? { ...row, asset_user_id: team.asset_user_id ?? null }
+                                  : row,
+                              ),
+                            );
+                          refetch();
+                        })
+                        .catch((e: unknown) =>
+                          setError(
+                            e instanceof Error ? e.message : 'Could not save the team asset',
+                          ),
+                        );
+                    }}
+                  >
+                    <Text style={{ color: colors.tint, fontWeight: '700' }}>
+                      {isAsset ? 'Clear asset' : 'Mark asset'}
+                    </Text>
+                  </Pressable>
+                ) : null}
+                {myRole === 'owner' && m.user_id !== user?.id ? (
+                  <Pressable
+                    onPress={() =>
+                      void setMemberRole(
+                        active.id,
+                        m.user_id,
+                        m.role === 'admin' ? 'member' : 'admin',
                       )
-                  }
-                >
-                  <Text style={{ color: colors.tint, fontWeight: '700' }}>Transfer owner</Text>
-                </Pressable>
-              ) : null}
-              {(myRole === 'owner' || myRole === 'admin') &&
-              m.user_id !== user?.id &&
-              m.role !== 'owner' &&
-              !(myRole === 'admin' && m.role === 'admin') ? (
-                <Pressable
-                  onPress={() =>
-                    void removeMember(active.id, m.user_id)
-                      .then(() => loadMembers(active.id))
-                      .catch((e: unknown) =>
-                        setError(e instanceof Error ? e.message : 'Remove failed'),
-                      )
-                  }
-                >
-                  <Text style={{ color: colors.danger, fontWeight: '700' }}>Remove</Text>
-                </Pressable>
-              ) : null}
-            </View>
-          ))}
+                        .then(() => loadMembers(active.id))
+                        .catch((e: unknown) =>
+                          setError(e instanceof Error ? e.message : 'Role change failed'),
+                        )
+                    }
+                  >
+                    <Text style={{ color: colors.tint, fontWeight: '700' }}>
+                      {m.role === 'admin' ? 'Make member' : 'Make admin'}
+                    </Text>
+                  </Pressable>
+                ) : null}
+                {myRole === 'owner' && m.role !== 'owner' && m.user_id !== user?.id ? (
+                  <Pressable
+                    onPress={() =>
+                      void setMemberRole(active.id, m.user_id, 'owner')
+                        .then(() => loadMembers(active.id))
+                        .catch((e: unknown) =>
+                          setError(e instanceof Error ? e.message : 'Transfer failed'),
+                        )
+                    }
+                  >
+                    <Text style={{ color: colors.tint, fontWeight: '700' }}>Transfer owner</Text>
+                  </Pressable>
+                ) : null}
+                {(myRole === 'owner' || myRole === 'admin') &&
+                m.user_id !== user?.id &&
+                m.role !== 'owner' &&
+                !(myRole === 'admin' && m.role === 'admin') ? (
+                  <Pressable
+                    onPress={() =>
+                      void removeMember(active.id, m.user_id)
+                        .then(() => loadMembers(active.id))
+                        .catch((e: unknown) =>
+                          setError(e instanceof Error ? e.message : 'Remove failed'),
+                        )
+                    }
+                  >
+                    <Text style={{ color: colors.danger, fontWeight: '700' }}>Remove</Text>
+                  </Pressable>
+                ) : null}
+              </View>
+            );
+          })}
 
           <Pressable
             style={[styles.btn, { borderColor: colors.danger, borderWidth: 1, marginTop: 8 }]}

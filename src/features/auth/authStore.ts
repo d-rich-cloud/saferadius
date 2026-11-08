@@ -23,6 +23,19 @@ type AuthState = {
 
 const redirectTo = Linking.createURL('auth/callback');
 
+/**
+ * A magic link must not register a new user. Local GoTrue creates a
+ * passwordless account when shouldCreateUser is true, and that email then
+ * returns "User already registered" from sign-up and "Invalid login
+ * credentials" from password sign-in.
+ */
+export function magicLinkErrorMessage(message: string): string {
+  if (/signups not allowed for otp/i.test(message)) {
+    return 'No account for that email yet. Create an account with a password first. A magic link only signs in an existing account.';
+  }
+  return message;
+}
+
 export const useAuthStore = create<AuthState>((set, get) => ({
   ready: false,
   session: null,
@@ -92,11 +105,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       email: email.trim(),
       options: {
         emailRedirectTo: redirectTo,
-        shouldCreateUser: true,
+        shouldCreateUser: false,
       },
     });
     if (error) {
-      set({ error: error.message, magicLinkSent: false });
+      set({ error: magicLinkErrorMessage(error.message), magicLinkSent: false });
       throw error;
     }
     set({ error: null, magicLinkSent: true });

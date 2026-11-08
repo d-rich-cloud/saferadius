@@ -229,6 +229,16 @@ export default function SettingsScreen() {
             >
               <Text style={{ color: colors.tint, fontWeight: '700', marginTop: 8 }}>Sign out</Text>
             </Pressable>
+            <Link href="/settings/zeroize" asChild>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Clear app data on this phone"
+              >
+                <Text style={{ color: colors.danger, fontWeight: '700', marginTop: 12 }}>
+                  Clear app data on this phone
+                </Text>
+              </Pressable>
+            </Link>
             <Link href="/settings/delete-account" asChild>
               <Pressable>
                 <Text style={{ color: colors.danger, fontWeight: '700', marginTop: 12 }}>

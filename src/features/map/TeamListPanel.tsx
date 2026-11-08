@@ -1,7 +1,10 @@
+import { BottomSheetFlatList } from '@gorhom/bottom-sheet';
 import { Link } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { TeamChatPanel } from '@/features/chat/TeamChatPanel';
+import { MemberBadge } from '@/features/teams/MemberBadge';
+import { memberDisplayName } from '@/features/teams/memberIdentity';
 import { useAuthStore } from '@/features/auth/authStore';
 import { resolveTeamReport } from '@/features/threats/providers/teamReportsProvider';
 import { useTeamStore } from '@/store/teamStore';
@@ -18,6 +21,13 @@ type Props = {
   chatVisible?: boolean;
   unreadCount?: number;
   onOpenCard?: (lat: number, lng: number) => void;
+  /**
+   * Map sheet: this panel is the sheet scroller. Web leaves it false and
+   * uses a FlatList because the parent is not a scroll view.
+   */
+  sheetScroll?: boolean;
+  /** Bounds the expanded sheet chat so the composer stays on screen. */
+  panelHeight?: number;
 };
 
 export function TeamListPanel({
@@ -27,14 +37,18 @@ export function TeamListPanel({
   chatVisible = true,
   unreadCount = 0,
   onOpenCard,
+  sheetScroll = false,
+  panelHeight,
 }: Props) {
   const colors = useThemeColors();
   const teamId = useTeamStore((s) => s.activeTeamId);
   const teams = useTeamStore((s) => s.teams);
+  const members = useTeamStore((s) => s.members);
   const setActiveTeamId = useTeamStore((s) => s.setActiveTeamId);
   const removedNotice = useTeamStore((s) => s.removedNotice);
   const setRemovedNotice = useTeamStore((s) => s.setRemovedNotice);
   const user = useAuthStore((s) => s.user);
+  const assetUserId = teams.find((team) => team.id === teamId)?.asset_user_id ?? null;
   const activeName = teams.find((t) => t.id === teamId)?.name ?? teamId ?? 'None';
 
   if (peekOnly) {
@@ -65,8 +79,8 @@ export function TeamListPanel({
     );
   }
 
-  return (
-    <View style={{ gap: 12, paddingBottom: 24 }}>
+  const header = (
+    <View style={{ gap: 12, paddingBottom: 8 }}>
       {removedNotice ? (
         <Pressable
           onPress={() => setRemovedNotice(null)}
@@ -115,9 +129,44 @@ export function TeamListPanel({
         </View>
       ) : null}
 
-      <Text style={[styles.section, { color: colors.text }]}>Chat</Text>
-      <TeamChatPanel teamId={teamId} visible={chatVisible} onOpenCard={onOpenCard} />
+      {members.length > 0 ? (
+        <View style={{ gap: 6 }}>
+          <Text style={[styles.section, { color: colors.text }]}>Teammates</Text>
+          {members.slice(0, 8).map((member) => {
+            const name = memberDisplayName(member.profiles?.display_name, member.user_id);
+            const isAsset = member.user_id === assetUserId;
+            return (
+              <View
+                key={member.user_id}
+                style={styles.memberLine}
+                accessible
+                accessibilityLabel={`${isAsset ? 'Team asset. ' : 'Teammate. '}${name}, ${member.role}`}
+              >
+                <MemberBadge
+                  userId={member.user_id}
+                  displayName={member.profiles?.display_name}
+                  isAsset={isAsset}
+                  size={28}
+                />
+                <Text style={{ color: colors.text, fontWeight: '700', flex: 1 }}>{name}</Text>
+                <Text style={{ color: colors.textSecondary, fontSize: 12 }}>
+                  {isAsset ? 'Asset' : member.role}
+                </Text>
+              </View>
+            );
+          })}
+          <Text style={{ color: colors.textSecondary, fontSize: 12 }}>
+            The team asset is shared with everyone on this team.
+          </Text>
+        </View>
+      ) : null}
 
+      <Text style={[styles.section, { color: colors.text }]}>Chat</Text>
+    </View>
+  );
+
+  const reports = (
+    <View style={{ gap: 12, paddingTop: 8, paddingBottom: 24 }}>
       <Text style={[styles.section, { color: colors.text }]}>Active team reports</Text>
       {teamReports.length === 0 ? (
         <Text style={{ color: colors.textSecondary }}>No active team reports in this radius.</Text>
@@ -165,11 +214,24 @@ export function TeamListPanel({
       )}
     </View>
   );
+
+  return (
+    <TeamChatPanel
+      teamId={teamId}
+      visible={chatVisible}
+      onOpenCard={onOpenCard}
+      ListComponent={sheetScroll ? (BottomSheetFlatList as never) : undefined}
+      topContent={header}
+      bottomContent={reports}
+      panelHeight={panelHeight}
+    />
+  );
 }
 
 const styles = StyleSheet.create({
   title: { fontSize: 16, fontWeight: '800' },
   section: { fontSize: 15, fontWeight: '800', marginTop: 4 },
+  memberLine: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   rowBetween: {
     flexDirection: 'row',
     justifyContent: 'space-between',

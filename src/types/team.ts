@@ -7,6 +7,8 @@ export type Team = {
   invite_code_rotated_at?: string | null;
   created_by?: string | null;
   created_at: string;
+  /** Shared designation. Null when the team has no asset. */
+  asset_user_id?: string | null;
 };
 
 export type TeamMember = {

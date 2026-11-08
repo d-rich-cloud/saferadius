@@ -36,11 +36,14 @@ export default function SignInScreen() {
     <View style={flatStyle([styles.wrap, { backgroundColor: colors.background }])}>
       <Text style={[styles.title, { color: colors.text }]}>Sign in</Text>
       <Text style={{ color: colors.textSecondary, marginBottom: 8 }}>
-        Email/password or magic link. Required for teams, intel proxy, and push.
+        Create an account with a password, or send a magic link to an existing account. A magic link
+        does not set a password. Required for teams, intel proxy, and push.
       </Text>
       <TextInput
         autoCapitalize="none"
+        autoCorrect={false}
         keyboardType="email-address"
+        accessibilityLabel="Email"
         placeholder="Email"
         placeholderTextColor={colors.textSecondary}
         value={email}
@@ -49,6 +52,8 @@ export default function SignInScreen() {
       />
       <TextInput
         secureTextEntry
+        autoCorrect={false}
+        accessibilityLabel="Password"
         placeholder="Password (for email sign-in)"
         placeholderTextColor={colors.textSecondary}
         value={password}

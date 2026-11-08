@@ -109,6 +109,16 @@ export async function setMemberRole(teamId: string, userId: string, role: TeamRo
   if (error) throw mapTeamError(error.message);
 }
 
+export async function setTeamAsset(teamId: string, userId: string | null): Promise<Team> {
+  const supabase = getSupabase();
+  const { data, error } = await supabase.rpc('set_team_asset', {
+    p_team_id: teamId,
+    p_user_id: userId,
+  });
+  if (error) throw mapTeamError(error.message);
+  return data as Team;
+}
+
 export async function regenerateInviteCode(teamId: string): Promise<string> {
   const supabase = getSupabase();
   const { data, error } = await supabase.rpc('regenerate_invite_code', { p_team_id: teamId });
@@ -125,6 +135,12 @@ function mapTeamError(message: string): Error {
   }
   if (message.includes('admin_cannot_remove_admin')) {
     return new Error('Admins cannot remove other admins.');
+  }
+  if (message.includes('asset_not_member')) {
+    return new Error('The team asset must be a current member of this team.');
+  }
+  if (message.includes('not_a_member')) {
+    return new Error('You are not a member of that team.');
   }
   return new Error(message);
 }

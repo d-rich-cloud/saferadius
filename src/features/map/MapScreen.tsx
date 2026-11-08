@@ -4,6 +4,11 @@ import MapView, { Circle, PROVIDER_DEFAULT, PROVIDER_GOOGLE, type Region } from 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LocationPermissionGate } from '@/features/location/LocationPermissionGate';
+import {
+  ANDROID_MAPS_KEY_MISSING_COPY,
+  canMountNativeMap,
+} from '@/features/map/nativeMapAvailability';
+import { env } from '@/lib/env';
 import { useUserLocation } from '@/features/location/useUserLocation';
 import { RadiusSelector } from '@/features/map/RadiusSelector';
 import { useRadiusStore } from '@/store/radiusStore';
@@ -55,10 +60,11 @@ export function MapScreen({ onThreatQueryKeyChange }: Props) {
   }, [region]);
 
   const mapProvider = Platform.OS === 'android' ? PROVIDER_GOOGLE : PROVIDER_DEFAULT;
+  const mapsReady = canMountNativeMap(Platform.OS, env.googleMapsApiKey);
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
-      {region && location ? (
+      {mapsReady && region && location ? (
         <MapView
           ref={mapRef}
           style={StyleSheet.absoluteFill}
@@ -85,9 +91,11 @@ export function MapScreen({ onThreatQueryKeyChange }: Props) {
         <View style={[styles.placeholder, { backgroundColor: colors.surface }]}>
           <Text style={[styles.placeholderTitle, { color: colors.text }]}>SafeRadius</Text>
           <Text style={[styles.placeholderBody, { color: colors.textSecondary }]}>
-            {permission === 'checking'
-              ? 'Checking location permission…'
-              : 'Waiting for location to show the map.'}
+            {!mapsReady
+              ? ANDROID_MAPS_KEY_MISSING_COPY
+              : permission === 'checking'
+                ? 'Checking location permission…'
+                : 'Waiting for location to show the map.'}
           </Text>
         </View>
       )}

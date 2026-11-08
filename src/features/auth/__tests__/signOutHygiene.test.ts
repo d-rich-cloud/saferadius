@@ -21,7 +21,11 @@ describe('performSignOutHygiene', () => {
     const clear = jest.fn();
     const queryClient = { clear } as unknown as QueryClient;
 
-    useTeamStore.setState({ activeTeamId: 'team-1', teams: [], members: [] });
+    useTeamStore.setState({
+      activeTeamId: 'team-1',
+      teams: [],
+      members: [],
+    });
     useLocationSharingStore.setState({
       sharing: true,
       teamId: 'team-1',
@@ -33,6 +37,7 @@ describe('performSignOutHygiene', () => {
 
     expect(clear).toHaveBeenCalled();
     expect(useTeamStore.getState().activeTeamId).toBeNull();
+    expect(useTeamStore.getState().teams).toEqual([]);
     expect(useLocationSharingStore.getState().sharing).toBe(false);
   });
 });

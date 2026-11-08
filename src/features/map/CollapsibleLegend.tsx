@@ -29,6 +29,14 @@ export function CollapsibleLegend({ showServices = true }: Props) {
       {open ? (
         <View style={{ gap: 8 }}>
           <SourceLegend compact />
+          <View style={styles.row}>
+            <View style={[styles.swatch, { backgroundColor: '#00695C', borderRadius: 3 }]} />
+            <Text style={{ color: colors.text, fontSize: 13 }}>Teammate initial</Text>
+          </View>
+          <View style={styles.row}>
+            <View style={[styles.swatch, { backgroundColor: '#1565C0', borderRadius: 2 }]} />
+            <Text style={{ color: colors.text, fontSize: 13 }}>Team asset flag</Text>
+          </View>
           {showServices ? (
             <View style={{ gap: 6 }}>
               <Text style={{ color: colors.textSecondary, fontWeight: '700', fontSize: 12 }}>

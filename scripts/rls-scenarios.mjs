@@ -297,6 +297,72 @@ await admin.from('profiles').upsert({ id: userD.id, display_name: 'Plain' });
 const d = await clientAs(emailD, password);
 const { error: dJoinErr } = await d.rpc('join_team', { p_invite_code: newCode });
 if (dJoinErr) throw dJoinErr;
+
+const { data: marked, error: markErr } = await a.rpc('set_team_asset', {
+  p_team_id: team.id,
+  p_user_id: userD.id,
+});
+if (markErr) throw markErr;
+assert(marked.asset_user_id === userD.id, 'owner can set the team asset');
+const { data: seenByAdmin } = await b
+  .from('teams')
+  .select('asset_user_id')
+  .eq('id', team.id)
+  .single();
+assert(seenByAdmin.asset_user_id === userD.id, 'admin sees the shared team asset');
+const { data: markedByAdmin, error: adminMarkErr } = await b.rpc('set_team_asset', {
+  p_team_id: team.id,
+  p_user_id: userA.id,
+});
+if (adminMarkErr) throw adminMarkErr;
+assert(markedByAdmin.asset_user_id === userA.id, 'admin can set the team asset');
+const { data: cleared, error: clearAssetErr } = await a.rpc('set_team_asset', {
+  p_team_id: team.id,
+  p_user_id: null,
+});
+if (clearAssetErr) throw clearAssetErr;
+assert(cleared.asset_user_id === null, 'owner can clear the team asset');
+const { error: memberAssetErr } = await d.rpc('set_team_asset', {
+  p_team_id: team.id,
+  p_user_id: userA.id,
+});
+assert(
+  !!memberAssetErr && /forbidden/i.test(memberAssetErr.message),
+  'member cannot set the team asset',
+);
+const { error: outsiderAssetErr } = await c.rpc('set_team_asset', {
+  p_team_id: team.id,
+  p_user_id: userA.id,
+});
+assert(
+  !!outsiderAssetErr && /not_a_member|forbidden/i.test(outsiderAssetErr.message),
+  'nonmember cannot set the team asset',
+);
+const { error: strangerAssetErr } = await a.rpc('set_team_asset', {
+  p_team_id: team.id,
+  p_user_id: userC.id,
+});
+assert(
+  !!strangerAssetErr && /asset_not_member/i.test(strangerAssetErr.message),
+  'asset must be a current member',
+);
+const { error: markAdminErr } = await a.rpc('set_team_asset', {
+  p_team_id: team.id,
+  p_user_id: userB.id,
+});
+if (markAdminErr) throw markAdminErr;
+const { error: memberUpdateErr } = await d
+  .from('teams')
+  .update({ asset_user_id: userD.id })
+  .eq('id', team.id);
+assert(!memberUpdateErr, 'member update is filtered rather than crashing');
+const { data: afterMemberUpdate } = await a
+  .from('teams')
+  .select('asset_user_id')
+  .eq('id', team.id)
+  .single();
+assert(afterMemberUpdate.asset_user_id === userB.id, 'member cannot change the team asset');
+
 const { error: memberRegenErr } = await d.rpc('regenerate_invite_code', { p_team_id: team.id });
 assert(!!memberRegenErr, 'member cannot regenerate invite code');
 const { error: memberRoleErr } = await d.rpc('set_member_role', {
@@ -338,8 +404,19 @@ await d.rpc('upsert_team_location', {
   p_accuracy_m: 8,
   p_sharing_until: new Date(Date.now() + 60_000).toISOString(),
 });
+const { error: markLeaverErr } = await a.rpc('set_team_asset', {
+  p_team_id: team.id,
+  p_user_id: userD.id,
+});
+assert(!markLeaverErr, 'owner can mark the member who is about to leave');
 const { error: leaveMemberErr } = await d.rpc('leave_team', { p_team_id: team.id });
 assert(!leaveMemberErr, 'plain member can leave');
+const { data: assetAfterLeave } = await a
+  .from('teams')
+  .select('asset_user_id')
+  .eq('id', team.id)
+  .single();
+assert(assetAfterLeave.asset_user_id === null, 'leaving clears the asset when that member was it');
 const { data: locsAfterLeave } = await a.from('team_locations').select('*').eq('team_id', team.id);
 assert(
   (locsAfterLeave ?? []).every((r) => r.user_id !== userD.id),
@@ -354,7 +431,18 @@ await b.rpc('upsert_team_location', {
   p_accuracy_m: 10,
   p_sharing_until: new Date(Date.now() + 60_000).toISOString(),
 });
+const { error: markRemovedErr } = await a.rpc('set_team_asset', {
+  p_team_id: team.id,
+  p_user_id: userB.id,
+});
+assert(!markRemovedErr, 'owner can mark the member who will be removed');
 await a.rpc('remove_member', { p_team_id: team.id, p_user_id: userB.id });
+const { data: assetAfterRemove } = await a
+  .from('teams')
+  .select('asset_user_id')
+  .eq('id', team.id)
+  .single();
+assert(assetAfterRemove.asset_user_id === null, 'removing the asset member clears the designation');
 const { data: msgsAfter } = await b.from('team_messages').select('*').eq('team_id', team.id);
 assert((msgsAfter ?? []).length === 0, 'removed member cannot read messages');
 

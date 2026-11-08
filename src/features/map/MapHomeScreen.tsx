@@ -40,8 +40,13 @@ import {
   filterAndSortIncidents,
   resolveEmptyState,
 } from '@/features/map/filterIncidents';
+import {
+  ANDROID_MAPS_KEY_MISSING_COPY,
+  canMountNativeMap,
+} from '@/features/map/nativeMapAvailability';
 import { buildStressIncidents } from '@/features/map/stressMarkers';
 import { isProductionLike } from '@/lib/appEnv';
+import { env } from '@/lib/env';
 import { LocationPermissionGate } from '@/features/location/LocationPermissionGate';
 import { useUserLocation } from '@/features/location/useUserLocation';
 import { LocationShareExplainer } from '@/features/locationSharing/LocationShareExplainer';
@@ -74,6 +79,9 @@ export function MapHomeScreen() {
   const stress300 = useSettingsStore((s) => s.stress300Markers);
   const activeTeamId = useTeamStore((s) => s.activeTeamId);
   const members = useTeamStore((s) => s.members);
+  const assetUserId = useTeamStore((s) =>
+    activeTeamId ? (s.teams.find((team) => team.id === activeTeamId)?.asset_user_id ?? null) : null,
+  );
   useTeamsBootstrap();
   const { sharing, stopSharing } = useLiveLocationSharing();
   const setSharing = useLocationSharingStore((s) => s.setSharing);
@@ -272,6 +280,7 @@ export function MapHomeScreen() {
   }, [teammateLocations.data]);
 
   const isDemo = threats.freshness === 'mock';
+  const mapsReady = canMountNativeMap(Platform.OS, env.googleMapsApiKey);
   const mapProvider = Platform.OS === 'android' ? PROVIDER_GOOGLE : PROVIDER_DEFAULT;
   const sheetBottomPad = sheetIndex === 0 ? 100 : sheetIndex === 1 ? 280 : 40;
   const emergencyLayout =
@@ -318,7 +327,7 @@ export function MapHomeScreen() {
         );
       }}
     >
-      {region && location ? (
+      {mapsReady && region && location ? (
         <MapView
           ref={mapRef}
           style={StyleSheet.absoluteFill}
@@ -357,16 +366,19 @@ export function MapHomeScreen() {
               displayName={
                 members.find((m) => m.user_id === loc.user_id)?.profiles?.display_name ?? undefined
               }
+              isAsset={loc.user_id === assetUserId}
             />
           ))}
         </MapView>
       ) : (
         <View style={[styles.placeholder, { backgroundColor: colors.surface }]}>
           <Text style={[styles.placeholderTitle, { color: colors.text }]}>SafeRadius</Text>
-          <Text style={{ color: colors.textSecondary }}>
-            {permission === 'checking'
-              ? 'Checking location permission…'
-              : 'Waiting for location to show the map.'}
+          <Text style={{ color: colors.textSecondary, textAlign: 'center', lineHeight: 22 }}>
+            {!mapsReady
+              ? ANDROID_MAPS_KEY_MISSING_COPY
+              : permission === 'checking'
+                ? 'Checking location permission…'
+                : 'Waiting for location to show the map.'}
           </Text>
         </View>
       )}

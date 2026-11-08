@@ -8,6 +8,7 @@ import TabsLayout from '../../../app/(tabs)/_layout';
 import MapTab from '../../../app/(tabs)/index';
 import SettingsLayout from '../../../app/(tabs)/settings/_layout';
 import DeleteAccount from '../../../app/(tabs)/settings/delete-account';
+import Zeroize from '../../../app/(tabs)/settings/zeroize';
 import SettingsHome from '../../../app/(tabs)/settings/index';
 import IntelSources from '../../../app/(tabs)/settings/intel-sources';
 import Notifications from '../../../app/(tabs)/settings/notifications';
@@ -192,6 +193,7 @@ const routes: { name: string; Screen: ComponentType }[] = [
   { name: 'app/(tabs)/settings/privacy', Screen: Privacy },
   { name: 'app/(tabs)/settings/terms', Screen: Terms },
   { name: 'app/(tabs)/settings/intel-sources', Screen: IntelSources },
+  { name: 'app/(tabs)/settings/zeroize', Screen: Zeroize },
   { name: 'app/(tabs)/settings/delete-account', Screen: DeleteAccount },
   { name: 'app/debug-threats', Screen: DebugThreats },
   { name: 'app/+not-found', Screen: NotFound },

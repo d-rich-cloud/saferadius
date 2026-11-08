@@ -88,7 +88,9 @@ npx expo run:ios --device "iPhone 18 Pro"
 npx expo run:android --device Pixel_6a
 ```
 
-Magic link: sign in with the email option, open Mailpit at `http://127.0.0.1:54324`, and copy the `saferadius://auth/callback...` link. On the iOS simulator, if tapping does nothing:
+Create a local account with **Create account** and a password. That returns a session when email confirmations are off (`enable_confirmations = false` in `supabase/config.toml`). A magic link only signs in an existing account. It does not create one: creating the user that way leaves no password, so **Create account** then says "User already registered" and password sign-in says "Invalid login credentials."
+
+To use a magic link after the account exists, open Mailpit at `http://127.0.0.1:54324` and copy the `saferadius://auth/callback...` link. On the iOS simulator, if tapping does nothing:
 
 ```bash
 xcrun simctl openurl booted "saferadius://auth/callback?..."
@@ -117,7 +119,7 @@ adb shell cmd location providers set-test-provider-enabled gps true
 adb shell cmd location providers set-test-provider-location gps --location 41.88,-87.63 --accuracy 5
 ```
 
-The app reads the last known fix before waiting for a new one, so the map can leave "Waiting for location" when the emulator already has a point and does not emit another. Android map tiles still need `EXPO_PUBLIC_GOOGLE_MAPS_API_KEY` in `.env` and a rebuild of the dev client.
+The app reads the last known fix before waiting for a new one, so the map can leave "Waiting for location" when the emulator already has a point and does not emit another. Android map tiles need `EXPO_PUBLIC_GOOGLE_MAPS_API_KEY` in the gitignored `.env`. That value is compiled into the native manifest and the JS bundle, so add it and rebuild the Android app before tiles can load. Without the key, the home screen does not mount `MapView` (that mount crashes with "API key not found") and explains that the map is unavailable. Teams, chat, and Settings stay usable. Do not put the key in source or in chat.
 
 ## What still needs a hosted project or a phone
 

@@ -54,7 +54,9 @@ export const useTeamStore = create<TeamState>()(
     {
       name: 'saferadius.activeTeam',
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: (state) => ({ activeTeamId: state.activeTeamId }),
+      partialize: (state) => ({
+        activeTeamId: state.activeTeamId,
+      }),
     },
   ),
 );

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState, type ComponentType, type ReactElement } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -7,8 +7,10 @@ import {
   Text,
   TextInput,
   View,
+  type FlatListProps,
 } from 'react-native';
 
+import { onClearLocalDrafts } from '@/features/privacy/localDrafts';
 import { deletedSenderLabel } from '@/features/chat/senderLabel';
 import { useTeamChat } from '@/features/chat/useTeamChat';
 import { sanitizePlainText } from '@/features/teams/validators';
@@ -17,31 +19,69 @@ import { useThemeColors } from '@/theme/useThemeColors';
 import type { TeamMessage } from '@/types/team';
 import { formatTimeAgo } from '@/utils/time';
 
+type MessageListProps = FlatListProps<TeamMessage>;
+
 type Props = {
   teamId: string | null;
   visible: boolean;
   onOpenCard?: (lat: number, lng: number) => void;
+  /**
+   * The sheet passes BottomSheetFlatList so this is the sheet scroller.
+   * A plain FlatList is only safe when no parent ScrollView wraps it.
+   */
+  ListComponent?: ComponentType<MessageListProps>;
+  /** Team chrome, kept above the inverted list so it stays at the top of the sheet. */
+  topContent?: ReactElement | null;
+  /** Reports, rendered at the visual bottom of the inverted list, above the composer. */
+  bottomContent?: ReactElement | null;
+  /**
+   * Visible sheet height for the header, list, and composer together.
+   * The sheet content view is taller than the visible sheet, so a flex child
+   * runs past the screen and clips the composer.
+   */
+  panelHeight?: number;
 };
 
-export function TeamChatPanel({ teamId, visible, onOpenCard }: Props) {
+export function TeamChatPanel({
+  teamId,
+  visible,
+  onOpenCard,
+  ListComponent = FlatList,
+  topContent,
+  bottomContent,
+  panelHeight,
+}: Props) {
   const colors = useThemeColors();
   const chat = useTeamChat(teamId, visible);
   const [draft, setDraft] = useState('');
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => onClearLocalDrafts(() => setDraft('')), []);
+
   if (!teamId) {
     return <Text style={{ color: colors.textSecondary }}>Join or create a team to use chat.</Text>;
   }
 
-  return (
-    <View style={{ gap: 8, minHeight: 280 }}>
+  const top = (
+    <View>
       {chat.loading ? <ActivityIndicator color={colors.tint} /> : null}
-      <FlatList
+      {topContent}
+    </View>
+  );
+
+  return (
+    <View style={panelHeight ? [styles.bounded, { height: panelHeight }] : styles.column}>
+      <View style={styles.top}>{top}</View>
+      <ListComponent
         data={[...chat.messages].reverse()}
         inverted
         keyExtractor={(item) => item.id}
         onEndReached={() => void chat.loadOlder()}
-        style={{ maxHeight: 260 }}
+        keyboardShouldPersistTaps="handled"
+        onEndReachedThreshold={0.2}
+        style={styles.list}
+        contentContainerStyle={styles.listContent}
+        ListHeaderComponent={bottomContent ?? undefined}
         ListEmptyComponent={
           <Text style={{ color: colors.textSecondary, padding: 8 }}>No messages yet.</Text>
         }
@@ -163,7 +203,18 @@ function MessageRow({
 }
 
 const styles = StyleSheet.create({
-  composer: { flexDirection: 'row', gap: 8, alignItems: 'center' },
+  column: { flex: 1, gap: 8 },
+  bounded: { gap: 8 },
+  top: { paddingHorizontal: 16 },
+  list: { flex: 1, minHeight: 80 },
+  listContent: { paddingHorizontal: 16, flexGrow: 1 },
+  composer: {
+    flexDirection: 'row',
+    gap: 8,
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingBottom: 12,
+  },
   input: {
     flex: 1,
     minHeight: 48,
