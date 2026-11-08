@@ -1,7 +1,17 @@
 import BottomSheet from '@gorhom/bottom-sheet';
 import { useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  Alert,
+  Keyboard,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+  type KeyboardEvent,
+} from 'react-native';
 import MapView, { Circle, PROVIDER_DEFAULT, PROVIDER_GOOGLE, type Region } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -16,6 +26,7 @@ import { clusterIncidents, type MapCluster } from '@/features/map/clusterInciden
 import { CollapsibleLegend } from '@/features/map/CollapsibleLegend';
 import { ClusterMarkerView } from '@/features/map/ClusterMarkerView';
 import { EmergencyConfirmSheet } from '@/features/map/EmergencyConfirmSheet';
+import { emergencyAndTeamLayout } from '@/features/map/emergencyLayout';
 import { FreshnessSheet } from '@/features/map/FreshnessSheet';
 import { IncidentDetailCard } from '@/features/map/IncidentDetailCard';
 import { IncidentMarkerView } from '@/features/map/IncidentMarkerView';
@@ -95,7 +106,10 @@ export function MapHomeScreen() {
     latitude: number;
     longitude: number;
   } | null>(null);
+  const { fontScale } = useWindowDimensions();
   const [sheetIndex, setSheetIndex] = useState(1);
+  const [mapSize, setMapSize] = useState({ width: 0, height: 0 });
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
 
   const teammateLocations = useQuery({
     queryKey: ['team-locations', activeTeamId],
@@ -260,6 +274,32 @@ export function MapHomeScreen() {
   const isDemo = threats.freshness === 'mock';
   const mapProvider = Platform.OS === 'android' ? PROVIDER_GOOGLE : PROVIDER_DEFAULT;
   const sheetBottomPad = sheetIndex === 0 ? 100 : sheetIndex === 1 ? 280 : 40;
+  const emergencyLayout =
+    mapSize.height > 0
+      ? emergencyAndTeamLayout({
+          containerWidth: mapSize.width,
+          containerHeight: mapSize.height,
+          sheetIndex,
+          topInset: insets.top,
+          bottomInset: insets.bottom,
+          keyboardHeight,
+          fontScale,
+          minTap: Platform.OS === 'android' ? 48 : 44,
+        })
+      : null;
+
+  useEffect(() => {
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const onShow = (event: KeyboardEvent) => setKeyboardHeight(event.endCoordinates.height);
+    const onHide = () => setKeyboardHeight(0);
+    const showSub = Keyboard.addListener(showEvent, onShow);
+    const hideSub = Keyboard.addListener(hideEvent, onHide);
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
 
   const visibleTeammates = useMemo(() => {
     const nowMs = Date.parse(new Date().toISOString());
@@ -269,7 +309,15 @@ export function MapHomeScreen() {
   }, [teammateLocations.data]);
 
   return (
-    <View style={[styles.root, { backgroundColor: colors.background }]}>
+    <View
+      style={[styles.root, { backgroundColor: colors.background }]}
+      onLayout={(event) => {
+        const { width, height } = event.nativeEvent.layout;
+        setMapSize((prev) =>
+          prev.width === width && prev.height === height ? prev : { width, height },
+        );
+      }}
+    >
       {region && location ? (
         <MapView
           ref={mapRef}
@@ -400,8 +448,13 @@ export function MapHomeScreen() {
         style={[
           styles.emergency,
           {
-            bottom: (sheetIndex === 0 ? 100 : 300) + insets.bottom,
             backgroundColor: '#B71C1C',
+            left: emergencyLayout?.emergency.x ?? 0,
+            top: emergencyLayout?.emergency.y ?? 0,
+            width: emergencyLayout?.emergency.width,
+            height: emergencyLayout?.emergency.height,
+            borderRadius: (emergencyLayout?.emergency.width ?? 64) / 2,
+            opacity: emergencyLayout ? 1 : 0,
           },
         ]}
       >
@@ -426,6 +479,8 @@ export function MapHomeScreen() {
         onIndexChange={setSheetIndex}
         onOpenCardOnMap={openCardOnMap}
         onShareService={(svc) => void shareService(svc)}
+        tabRowPaddingRight={emergencyLayout?.tabRowPaddingRight}
+        tabMinHeight={emergencyLayout?.team.height}
       />
 
       <LocationPermissionGate
@@ -528,7 +583,6 @@ const styles = StyleSheet.create({
   },
   emergency: {
     position: 'absolute',
-    right: 16,
     width: 64,
     height: 64,
     borderRadius: 32,

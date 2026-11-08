@@ -28,6 +28,9 @@ type Props = {
   onOpenCardOnMap?: (lat: number, lng: number) => void;
   onShareService?: (service: EmergencyService) => void;
   unreadCount?: number;
+  /** Clears the trailing edge so the 911 button is not on top of Team. */
+  tabRowPaddingRight?: number;
+  tabMinHeight?: number;
 };
 
 export const MapBottomSheet = forwardRef<BottomSheet, Props>(function MapBottomSheet(
@@ -46,6 +49,8 @@ export const MapBottomSheet = forwardRef<BottomSheet, Props>(function MapBottomS
     onOpenCardOnMap,
     onShareService,
     unreadCount = 0,
+    tabRowPaddingRight,
+    tabMinHeight,
   },
   ref,
 ) {
@@ -67,10 +72,12 @@ export const MapBottomSheet = forwardRef<BottomSheet, Props>(function MapBottomS
         onIndexChange?.(index);
       }}
       enablePanDownToClose={false}
+      keyboardBehavior="extend"
+      keyboardBlurBehavior="restore"
       handleIndicatorStyle={{ backgroundColor: colors.border }}
       backgroundStyle={{ backgroundColor: colors.surface }}
     >
-      <View style={styles.tabs}>
+      <View style={[styles.tabs, tabRowPaddingRight ? { paddingRight: tabRowPaddingRight } : null]}>
         {(['threats', 'services', 'team'] as SheetTab[]).map((t) => (
           <Pressable
             key={t}
@@ -82,6 +89,7 @@ export const MapBottomSheet = forwardRef<BottomSheet, Props>(function MapBottomS
               {
                 backgroundColor: tab === t ? colors.tint : colors.background,
                 borderColor: colors.border,
+                minHeight: tabMinHeight,
               },
             ]}
           >
@@ -137,7 +145,7 @@ const styles = StyleSheet.create({
   },
   tab: {
     flex: 1,
-    minHeight: 44,
+    minHeight: 48,
     borderRadius: 10,
     borderWidth: 1,
     alignItems: 'center',
