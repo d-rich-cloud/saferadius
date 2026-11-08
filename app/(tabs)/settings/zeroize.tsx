@@ -30,8 +30,9 @@ export default function ZeroizeScreen() {
       </Text>
       <Text style={{ color: colors.text, lineHeight: 22 }}>
         It does not delete your account, your teams, or chat history stored for the team. It cannot
-        erase the phone, other apps, or photos. It cannot clear a phone that is off, offline, or not
-        in your hands. Nobody else on the team can run this for you.
+        erase the phone, other apps, or photos. A teammate can block one registered phone on the
+        server, but that phone clears SafeRadius data only if this app is opened and can reach the
+        server. A phone that is off, force-quit, uninstalled, or disconnected is not cleared.
       </Text>
       <Text style={{ color: colors.textSecondary, lineHeight: 22 }}>
         Type {ZEROIZE_PHRASE}, then press the button. Cancel leaves everything in place.

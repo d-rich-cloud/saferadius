@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { QueryClient } from '@tanstack/react-query';
 
+import { clearDeviceCredential } from '@/features/devices/deviceCredential';
 import { clearMyLocation } from '@/features/locationSharing/api';
 import { clearLocalDrafts } from '@/features/privacy/localDrafts';
 import { clearPushTokensForUser } from '@/features/push/api';
@@ -33,7 +34,11 @@ export type ZeroizeResult = {
  * except this user's live location and push-token registration when those
  * calls succeed. Does not wipe the phone or reach a device that is off.
  */
-export async function zeroizeAppData(queryClient: QueryClient): Promise<ZeroizeResult> {
+export async function zeroizeAppData(
+  queryClient: QueryClient,
+  options?: { scope?: 'user' | 'remote' },
+): Promise<ZeroizeResult> {
+  const remote = options?.scope === 'remote';
   const sharing = useLocationSharingStore.getState();
   const teamId = sharing.teamId ?? useTeamStore.getState().activeTeamId;
   sharing.stop();
@@ -42,7 +47,7 @@ export async function zeroizeAppData(queryClient: QueryClient): Promise<ZeroizeR
   let pushTokens: ZeroizeResult['pushTokens'] = 'skipped';
   let signedIn = false;
 
-  if (isSupabaseConfigured()) {
+  if (!remote && isSupabaseConfigured()) {
     try {
       signedIn = Boolean((await getSupabase().auth.getSession()).data.session);
     } catch {
@@ -50,7 +55,7 @@ export async function zeroizeAppData(queryClient: QueryClient): Promise<ZeroizeR
     }
   }
 
-  if (signedIn && teamId) {
+  if (!remote && signedIn && teamId) {
     try {
       await clearMyLocation(teamId);
       location = 'cleared';
@@ -59,7 +64,7 @@ export async function zeroizeAppData(queryClient: QueryClient): Promise<ZeroizeR
     }
   }
 
-  if (signedIn) {
+  if (!remote && signedIn) {
     try {
       await clearPushTokensForUser();
       pushTokens = 'cleared';
@@ -69,8 +74,9 @@ export async function zeroizeAppData(queryClient: QueryClient): Promise<ZeroizeR
   }
 
   await clearLocalAppData(queryClient);
+  if (!remote) await clearDeviceCredential();
 
-  const session = await endSession();
+  const session = await endSession(remote ? 'local' : 'global');
   return { localCleared: true, location, pushTokens, session };
 }
 
@@ -130,7 +136,19 @@ async function clearLocalAppData(queryClient: QueryClient): Promise<void> {
   await clearThreatCache();
 }
 
-async function endSession(): Promise<ZeroizeResult['session']> {
+async function endSession(scope: 'global' | 'local'): Promise<ZeroizeResult['session']> {
+  if (scope === 'local') {
+    try {
+      if (isSupabaseConfigured()) {
+        await getSupabase().auth.signOut({ scope: 'local' });
+      }
+      useAuthStore.setState({ session: null, user: null, error: null, magicLinkSent: false });
+      return 'local-only';
+    } catch {
+      useAuthStore.setState({ session: null, user: null, error: null, magicLinkSent: false });
+      return 'failed';
+    }
+  }
   try {
     await useAuthStore.getState().signOut();
     useAuthStore.setState({ session: null, user: null, error: null, magicLinkSent: false });

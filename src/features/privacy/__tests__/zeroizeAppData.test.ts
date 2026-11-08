@@ -20,6 +20,18 @@ const mockGetSession = jest.fn();
 const mockLocalSignOut = jest.fn();
 const mockAuthSignOut = jest.fn();
 
+jest.mock('expo-secure-store', () => ({
+  AFTER_FIRST_UNLOCK: 'AFTER_FIRST_UNLOCK',
+  getItemAsync: jest.fn(async () => null),
+  setItemAsync: jest.fn(async () => undefined),
+  deleteItemAsync: jest.fn(async () => undefined),
+}));
+
+jest.mock('expo-crypto', () => ({
+  randomUUID: () => '00000000-0000-4000-8000-000000000001',
+  getRandomBytesAsync: async () => new Uint8Array(32),
+}));
+
 jest.mock('@react-native-async-storage/async-storage', () => {
   return jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock');
 });
@@ -191,5 +203,22 @@ describe('zeroizeAppData', () => {
     expect(useLocationSharingStore.getState().sharing).toBe(false);
     expect(useTeamStore.getState().activeTeamId).toBeNull();
     expect(deleteAccountRemote).not.toHaveBeenCalled();
+  });
+
+  it('clears only this phone when a remote request is delivered', async () => {
+    const result = await zeroizeAppData(queryClient, { scope: 'remote' });
+
+    expect(result.localCleared).toBe(true);
+    expect(result.location).toBe('skipped');
+    expect(result.pushTokens).toBe('skipped');
+    expect(mockClearLocation).not.toHaveBeenCalled();
+    expect(mockClearPush).not.toHaveBeenCalled();
+    expect(mockAuthSignOut).not.toHaveBeenCalled();
+    expect(mockLocalSignOut).toHaveBeenCalledWith({ scope: 'local' });
+    expect(deleteAccountRemote).not.toHaveBeenCalled();
+    expect(leaveTeam).not.toHaveBeenCalled();
+    expect(removeMember).not.toHaveBeenCalled();
+    expect(useTeamStore.getState().teams).toEqual([]);
+    expect(useAuthStore.getState().user).toBeNull();
   });
 });

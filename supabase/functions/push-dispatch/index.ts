@@ -83,6 +83,10 @@ async function dispatchRow(
   supabase: ReturnType<typeof createClient>,
   row: OutboxRow,
 ): Promise<void> {
+  if (row.event_type === 'device_check') {
+    await dispatchDeviceCheck(supabase, row);
+    return;
+  }
   if (!row.team_id) return;
 
   const { data: members } = await supabase
@@ -139,21 +143,56 @@ async function dispatchRow(
   }));
 
   if (messages.length === 0) return;
+  await sendExpoMessages(supabase, messages);
+}
 
+async function dispatchDeviceCheck(
+  supabase: ReturnType<typeof createClient>,
+  row: OutboxRow,
+): Promise<void> {
+  const deviceId = row.data?.device_id;
+  if (typeof deviceId !== 'string') return;
+  const { data: device } = await supabase
+    .from('user_devices')
+    .select('push_token')
+    .eq('id', deviceId)
+    .maybeSingle();
+  const token = (device as { push_token?: string | null } | null)?.push_token;
+  if (!token) return;
+  await sendExpoMessages(supabase, [
+    {
+      to: token,
+      title: 'SafeRadius',
+      body: 'Open SafeRadius to check this phone.',
+      data: { type: 'device_check' },
+      sound: 'default',
+    },
+  ]);
+}
+
+async function sendExpoMessages(
+  supabase: ReturnType<typeof createClient>,
+  messages: {
+    to: string;
+    title: string;
+    body: string;
+    data: Record<string, unknown>;
+    sound: string;
+  }[],
+): Promise<void> {
+  if (messages.length === 0) return;
   const expoToken = Deno.env.get('EXPO_ACCESS_TOKEN');
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     Accept: 'application/json',
   };
   if (expoToken) headers.Authorization = `Bearer ${expoToken}`;
-
   const pushUrl = Deno.env.get('EXPO_PUSH_URL') ?? 'https://exp.host/--/api/v2/push/send';
   const response = await fetch(pushUrl, {
     method: 'POST',
     headers,
     body: JSON.stringify(messages),
   });
-
   const result = await response.json().catch(() => ({}));
   const tickets = Array.isArray(result?.data) ? result.data : [];
   for (let i = 0; i < tickets.length; i++) {

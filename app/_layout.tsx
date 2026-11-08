@@ -2,17 +2,45 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
-import { useColorScheme } from 'react-native';
+import { AppState, useColorScheme } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import 'react-native-reanimated';
 
 import { DisplayNameGate } from '@/features/auth/DisplayNameGate';
+import { respondToPendingDeviceClear } from '@/features/devices/deviceClear';
 import { useAuthStore } from '@/features/auth/authStore';
 import { DisclaimerGate } from '@/features/privacy/DisclaimerGate';
 import { assertRequiredPublicEnv } from '@/lib/appEnv';
 import { colors } from '@/theme/colors';
 
 export { ErrorBoundary } from 'expo-router';
+
+function DeviceClearWatcher({ client }: { client: QueryClient }) {
+  useEffect(() => {
+    const run = () => {
+      void respondToPendingDeviceClear(client);
+    };
+    run();
+    const appState = AppState.addEventListener('change', (state) => {
+      if (state === 'active') run();
+    });
+    let notificationSub: { remove: () => void } | undefined;
+    void import('expo-notifications')
+      .then((Notifications) => {
+        if (typeof Notifications.addNotificationReceivedListener === 'function') {
+          notificationSub = Notifications.addNotificationReceivedListener(() => {
+            run();
+          });
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      appState.remove();
+      notificationSub?.remove();
+    };
+  }, [client]);
+  return null;
+}
 
 export const unstable_settings = {
   anchor: '(tabs)',
@@ -72,6 +100,7 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <QueryClientProvider client={queryClient}>
+        <DeviceClearWatcher client={queryClient} />
         <ThemeProvider
           value={colorScheme === 'dark' ? navigationThemes.dark : navigationThemes.light}
         >

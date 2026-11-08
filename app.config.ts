@@ -89,6 +89,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       },
     ],
     'expo-sharing',
+    'expo-secure-store',
   ],
   experiments: {
     typedRoutes: true,

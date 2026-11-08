@@ -23,6 +23,7 @@ import {
   setTeamAsset,
 } from '@/features/teams/api';
 import { inviteCodeSchema, teamNameSchema } from '@/features/teams/validators';
+import { TeamDeviceList } from '@/features/devices/TeamDeviceList';
 import { MemberBadge } from '@/features/teams/MemberBadge';
 import { canEditTeamAsset, memberDisplayName } from '@/features/teams/memberIdentity';
 import { useTeamsBootstrap } from '@/features/teams/useTeams';
@@ -219,6 +220,7 @@ export default function TeamsScreen() {
           </View>
 
           <Text style={[styles.cardTitle, { color: colors.text, marginTop: 8 }]}>Members</Text>
+          {canEditAsset ? <TeamDeviceList teamId={active.id} members={members} /> : null}
           {members.map((m) => {
             const name = memberDisplayName(m.profiles?.display_name, m.user_id);
             const isAsset = m.user_id === assetUserId;

@@ -146,6 +146,18 @@ jest.mock('@/features/privacy/deleteAccount', () => ({
   deleteAccountRemote: jest.fn(),
 }));
 
+jest.mock('expo-secure-store', () => ({
+  AFTER_FIRST_UNLOCK: 'AFTER_FIRST_UNLOCK',
+  getItemAsync: jest.fn(async () => null),
+  setItemAsync: jest.fn(async () => undefined),
+  deleteItemAsync: jest.fn(async () => undefined),
+}));
+
+jest.mock('expo-crypto', () => ({
+  randomUUID: () => '00000000-0000-4000-8000-000000000001',
+  getRandomBytesAsync: async () => new Uint8Array(32),
+}));
+
 jest.mock('@/features/auth/signOutHygiene', () => ({
   performSignOutHygiene: jest.fn(async () => undefined),
 }));

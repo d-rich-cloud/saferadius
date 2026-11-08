@@ -55,6 +55,12 @@ Deno.serve(async (req) => {
       return json({ error: 'unauthorized' }, 401);
     }
 
+    const { data: sessionActive, error: sessionError } =
+      await supabase.rpc('caller_session_active');
+    if (sessionError || sessionActive !== true) {
+      return json({ error: 'unauthorized' }, 401);
+    }
+
     const userId = userData.user.id;
     const rate = checkRateLimit(userId);
     if (!rate.ok) {

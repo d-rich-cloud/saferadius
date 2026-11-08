@@ -87,6 +87,8 @@ export async function registerForPushAsync(): Promise<string | null> {
     platform: Platform.OS === 'ios' ? 'ios' : Platform.OS === 'android' ? 'android' : 'unknown',
     updated_at: new Date().toISOString(),
   });
+  const { rememberDevicePushToken } = await import('@/features/devices/api');
+  await rememberDevicePushToken(token);
 
   return token;
 }

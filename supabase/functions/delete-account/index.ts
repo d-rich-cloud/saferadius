@@ -52,6 +52,12 @@ Deno.serve(async (req) => {
     if (userError || !userData.user) {
       return json({ error: 'unauthorized' }, 401);
     }
+    const { data: sessionActive, error: sessionError } =
+      await userClient.rpc('caller_session_active');
+    if (sessionError || sessionActive !== true) {
+      return json({ error: 'unauthorized' }, 401);
+    }
+
     const userId = userData.user.id;
 
     const body = await req.json().catch(() => ({}));
