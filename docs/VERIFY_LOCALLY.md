@@ -102,6 +102,23 @@ adb shell am start -a android.intent.action.VIEW -d "saferadius://auth/callback?
 
 Perf Monitor is the React Native dev menu (shake, or `Cmd+D` in the iOS simulator, `adb shell input keyevent 82` on Android). Turn on **Show Perf Monitor**, then Settings → **Stress: 300 map markers**, then pan and zoom. The stress toggle is hidden when the channel is production.
 
+The Pixel 6a emulator does not publish a GPS fix on its own. After location permission is allowed, send one:
+
+```bash
+adb emu geo fix -87.63 41.88
+```
+
+That is longitude then latitude (Chicago). On the API 34 Pixel 6a image, that command can return OK while the fused provider's last location stays empty. If `dumpsys location` still shows `last location=null`, allow a mock provider and set the fix directly:
+
+```bash
+adb shell appops set 2000 android:mock_location allow
+adb shell cmd location providers add-test-provider gps --requiresSatellite
+adb shell cmd location providers set-test-provider-enabled gps true
+adb shell cmd location providers set-test-provider-location gps --location 41.88,-87.63 --accuracy 5
+```
+
+The app reads the last known fix before waiting for a new one, so the map can leave "Waiting for location" when the emulator already has a point and does not emit another. Android map tiles still need `EXPO_PUBLIC_GOOGLE_MAPS_API_KEY` in `.env` and a rebuild of the dev client.
+
 ## What still needs a hosted project or a phone
 
 Real-device push, a real-iPhone frame-rate check, TestFlight, and Play internal testing need an EAS development build and store accounts. Live Google Places and Dataminr need secrets on a hosted Supabase project. Steps for those are in the live-verification report, not in this local loop.

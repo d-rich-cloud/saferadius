@@ -10,6 +10,7 @@ import { performSignOutHygiene } from '@/features/auth/signOutHygiene';
 import { isSupabaseConfigured } from '@/lib/supabase';
 import { useRadiusStore } from '@/store/radiusStore';
 import { useSettingsStore, type AppearanceMode } from '@/store/settingsStore';
+import { flatStyle } from '@/theme/flatStyle';
 import { useThemeColors } from '@/theme/useThemeColors';
 import { RADIUS_OPTIONS } from '@/utils/radius';
 import { isProductionLike } from '@/lib/appEnv';
@@ -57,7 +58,7 @@ export default function SettingsScreen() {
 
       <Link href="/settings/teams" asChild>
         <Pressable
-          style={[styles.link, { backgroundColor: colors.tint }]}
+          style={flatStyle([styles.link, { backgroundColor: colors.tint }])}
           accessibilityRole="button"
         >
           <Text style={styles.linkText}>Teams</Text>
@@ -66,10 +67,10 @@ export default function SettingsScreen() {
 
       <Link href="/settings/profile" asChild>
         <Pressable
-          style={[
+          style={flatStyle([
             styles.link,
             { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 },
-          ]}
+          ])}
           accessibilityRole="button"
         >
           <Text style={[styles.linkText, { color: colors.text }]}>Profile</Text>
@@ -78,10 +79,10 @@ export default function SettingsScreen() {
 
       <Link href="/settings/notifications" asChild>
         <Pressable
-          style={[
+          style={flatStyle([
             styles.link,
             { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 },
-          ]}
+          ])}
           accessibilityRole="button"
         >
           <Text style={[styles.linkText, { color: colors.text }]}>Notifications</Text>
@@ -90,7 +91,7 @@ export default function SettingsScreen() {
 
       <Link href="/settings/intel-sources" asChild>
         <Pressable
-          style={[styles.link, { backgroundColor: colors.tint }]}
+          style={flatStyle([styles.link, { backgroundColor: colors.tint }])}
           accessibilityRole="button"
         >
           <Text style={styles.linkText}>Intel Sources</Text>
@@ -99,20 +100,20 @@ export default function SettingsScreen() {
 
       <Link href="/settings/privacy" asChild>
         <Pressable
-          style={[
+          style={flatStyle([
             styles.link,
             { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 },
-          ]}
+          ])}
         >
           <Text style={[styles.linkText, { color: colors.text }]}>Privacy Policy</Text>
         </Pressable>
       </Link>
       <Link href="/settings/terms" asChild>
         <Pressable
-          style={[
+          style={flatStyle([
             styles.link,
             { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 },
-          ]}
+          ])}
         >
           <Text style={[styles.linkText, { color: colors.text }]}>Terms of Use</Text>
         </Pressable>
@@ -121,10 +122,10 @@ export default function SettingsScreen() {
       {!isProductionLike() && __DEV__ ? (
         <Link href="/debug-threats" asChild>
           <Pressable
-            style={[
+            style={flatStyle([
               styles.link,
               { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 },
-            ]}
+            ])}
           >
             <Text style={[styles.linkText, { color: colors.text }]}>Threat debug screen</Text>
           </Pressable>

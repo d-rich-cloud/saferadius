@@ -2,6 +2,7 @@ import * as Location from 'expo-location';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Linking } from 'react-native';
 
+import { publishInitialFix } from '@/features/location/initialFix';
 import type { LocationPermissionState, UserLocation } from '@/types/location';
 
 const DISTANCE_INTERVAL_METERS = 25;
@@ -63,15 +64,13 @@ export function useUserLocation(): UseUserLocationResult {
     }
 
     try {
-      const current = await Location.getCurrentPositionAsync({
-        accuracy: Location.Accuracy.Balanced,
-      });
-
-      setLocation({
-        latitude: current.coords.latitude,
-        longitude: current.coords.longitude,
-        accuracy: current.coords.accuracy,
-        updatedAt: current.timestamp,
+      await publishInitialFix({
+        getLastKnown: () => Location.getLastKnownPositionAsync(),
+        getCurrent: () =>
+          Location.getCurrentPositionAsync({
+            accuracy: Location.Accuracy.Balanced,
+          }),
+        onFix: (fix) => setLocation(fix),
       });
 
       subscriptionRef.current = await Location.watchPositionAsync(

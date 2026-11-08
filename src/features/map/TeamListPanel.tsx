@@ -6,6 +6,7 @@ import { useAuthStore } from '@/features/auth/authStore';
 import { resolveTeamReport } from '@/features/threats/providers/teamReportsProvider';
 import { useTeamStore } from '@/store/teamStore';
 import { colorForIncident, labelForKind } from '@/theme/sourceStyles';
+import { flatStyle } from '@/theme/flatStyle';
 import { useThemeColors } from '@/theme/useThemeColors';
 import type { ThreatIncident } from '@/types/threat';
 import { formatTimeAgo } from '@/utils/time';
@@ -54,7 +55,7 @@ export function TeamListPanel({
         </Text>
         <Link href="/settings/teams" asChild>
           <Pressable
-            style={[styles.btn, { backgroundColor: colors.tint }]}
+            style={flatStyle([styles.btn, { backgroundColor: colors.tint }])}
             accessibilityRole="button"
           >
             <Text style={styles.btnText}>Create or join a team</Text>

@@ -1,6 +1,7 @@
 import { Link, Stack } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { flatStyle } from '@/theme/flatStyle';
 import { useThemeColors } from '@/theme/useThemeColors';
 
 export default function NotFoundScreen() {
@@ -9,7 +10,7 @@ export default function NotFoundScreen() {
   return (
     <>
       <Stack.Screen options={{ title: 'Not found' }} />
-      <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <View style={flatStyle([styles.container, { backgroundColor: colors.background }])}>
         <Text style={[styles.title, { color: colors.text }]}>This screen does not exist.</Text>
         <Link href="/" style={styles.link}>
           <Text style={[styles.linkText, { color: colors.tint }]}>Go to map</Text>

@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -16,6 +17,12 @@ export default function SignInScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
+  const router = useRouter();
+
+  const leaveAfterSession = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace('/');
+  };
 
   if (!isSupabaseConfigured()) {
     return (
@@ -58,7 +65,10 @@ export default function SignInScreen() {
         disabled={busy}
         onPress={() => {
           setBusy(true);
-          void signIn(email.trim(), password).finally(() => setBusy(false));
+          void signIn(email.trim(), password)
+            .then(() => leaveAfterSession())
+            .catch(() => undefined)
+            .finally(() => setBusy(false));
         }}
         style={[styles.btn, { backgroundColor: colors.tint, opacity: busy ? 0.7 : 1 }]}
       >
@@ -68,7 +78,9 @@ export default function SignInScreen() {
         disabled={busy}
         onPress={() => {
           setBusy(true);
-          void signInWithMagicLink(email.trim()).finally(() => setBusy(false));
+          void signInWithMagicLink(email.trim())
+            .catch(() => undefined)
+            .finally(() => setBusy(false));
         }}
         style={[styles.btn, { backgroundColor: colors.tint }]}
       >
@@ -78,7 +90,12 @@ export default function SignInScreen() {
         disabled={busy}
         onPress={() => {
           setBusy(true);
-          void signUp(email.trim(), password).finally(() => setBusy(false));
+          void signUp(email.trim(), password)
+            .then(() => {
+              if (useAuthStore.getState().session) leaveAfterSession();
+            })
+            .catch(() => undefined)
+            .finally(() => setBusy(false));
         }}
         style={[styles.btn, { borderColor: colors.border, borderWidth: 1 }]}
       >
