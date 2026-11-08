@@ -44,8 +44,7 @@ App (JWT)
 
 1. Auth redirect URLs: `saferadius://auth/callback` (+ Expo Go URL if used)
 2. Enable Email OTP / magic link (same project as password auth)
-3. Optional: Database Webhook on `push_outbox` INSERT → Edge Function `push-dispatch`  
-   (Not required: cron/manual invoke drains unprocessed rows. Cannot encode project URL portably in SQL.)
+3. Push drain is scheduled in SQL (`pg_cron` + `pg_net` every 10 seconds) once Vault has `project_url` and `secret_key`. A dashboard webhook on `push_outbox` INSERT is optional and only lowers latency. See `docs/VERIFY_LOCALLY.md`.
 4. Storage bucket `avatars` is created by migration
 5. Deploy functions: `intel-proxy`, `push-dispatch`, `delete-account`
 
@@ -56,6 +55,7 @@ App (JWT)
 3. `20261107190000_m7_chat_location_push.sql`
 4. `20261107200000_m8_privacy_disclaimer.sql`
 5. `20261107201000_m8_push_outbox_invoke_note.sql`
+6. `20261108113000_live_verify_cron_location_redaction.sql`
 
 ```bash
 supabase db reset   # local

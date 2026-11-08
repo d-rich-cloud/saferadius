@@ -12,6 +12,7 @@ import {
 import { fetchMyProfile, upsertDisplayName } from '@/features/teams/api';
 import { pickAndUploadAvatar } from '@/features/teams/avatarUpload';
 import { displayNameSchema } from '@/features/teams/validators';
+import { flatStyle } from '@/theme/flatStyle';
 import { useThemeColors } from '@/theme/useThemeColors';
 import type { Profile } from '@/types/team';
 
@@ -32,7 +33,7 @@ export default function ProfileScreen() {
   }, []);
 
   return (
-    <View style={[styles.wrap, { backgroundColor: colors.background }]}>
+    <View style={flatStyle([styles.wrap, { backgroundColor: colors.background }])}>
       <Text style={[styles.title, { color: colors.text }]}>Profile</Text>
       {profile?.avatar_url ? (
         <Image source={{ uri: profile.avatar_url }} style={styles.avatar} />

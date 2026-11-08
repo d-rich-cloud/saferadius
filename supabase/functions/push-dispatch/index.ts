@@ -147,7 +147,8 @@ async function dispatchRow(
   };
   if (expoToken) headers.Authorization = `Bearer ${expoToken}`;
 
-  const response = await fetch('https://exp.host/--/api/v2/push/send', {
+  const pushUrl = Deno.env.get('EXPO_PUSH_URL') ?? 'https://exp.host/--/api/v2/push/send';
+  const response = await fetch(pushUrl, {
     method: 'POST',
     headers,
     body: JSON.stringify(messages),

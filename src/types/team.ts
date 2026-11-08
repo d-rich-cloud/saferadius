@@ -33,7 +33,7 @@ export type MessageKind = 'text' | 'incident_card' | 'service_card' | 'system';
 export type TeamMessage = {
   id: string;
   team_id: string;
-  sender_id: string;
+  sender_id: string | null;
   body: string;
   kind: MessageKind;
   payload: Record<string, unknown>;

@@ -53,8 +53,8 @@
   },
   "scripts": {
     "start": "expo start",
-    "android": "expo start --android",
-    "ios": "expo start --ios",
+    "android": "expo run:android",
+    "ios": "expo run:ios",
     "web": "expo start --web",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
@@ -63,7 +63,9 @@
     "test": "jest",
     "test:watch": "jest --watch",
     "test:rls": "node scripts/rls-scenarios.mjs",
-    "test:rls:live": "node scripts/rls-scenarios.mjs --require-live"
+    "test:rls:live": "node scripts/rls-scenarios.mjs --require-live",
+    "test:edge:live": "node scripts/edge-live.mjs",
+    "test:realtime:live": "node scripts/realtime-location-live.mjs"
   },
   "private": true
 }

@@ -30,8 +30,11 @@ if (!url || !anon || !service) {
 
 const admin = createClient(url, service, { auth: { persistSession: false } });
 
+let passed = 0;
 function assert(cond, msg) {
   if (!cond) throw new Error(msg);
+  passed += 1;
+  console.log(`ok ${passed} — ${msg}`);
 }
 
 async function makeUser(email, password) {
@@ -193,7 +196,164 @@ const { data: clearedN, error: clearErr } = await admin.rpc('clear_expired_team_
 if (clearErr) throw clearErr;
 assert(typeof clearedN === 'number', 'cleanup RPC runs');
 
-// Remove member → loses access
+// Avatars bucket: own folder only
+const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+const { error: avatarOwnErr } = await b.storage
+  .from('avatars')
+  .upload(`${userB.id}/avatar.png`, png, { contentType: 'image/png', upsert: true });
+assert(!avatarOwnErr, 'member can upload avatar into own folder');
+const { error: avatarOtherErr } = await c.storage
+  .from('avatars')
+  .upload(`${userA.id}/nope.png`, png, { contentType: 'image/png', upsert: true });
+assert(!!avatarOtherErr, 'outsider cannot upload into another user avatar folder');
+const { data: avatarRead, error: avatarReadErr } = await a.storage
+  .from('avatars')
+  .download(`${userB.id}/avatar.png`);
+assert(!avatarReadErr && avatarRead, 'teammate can read avatar object');
+
+// push_tokens: own row only
+const iosToken = 'ExponentPushToken[ios-live-rls]';
+const { error: tokenInsErr } = await b.from('push_tokens').insert({
+  user_id: userB.id,
+  token: iosToken,
+  platform: 'ios',
+});
+assert(!tokenInsErr, 'member can insert own push token');
+const { error: tokenOtherIns } = await c.from('push_tokens').insert({
+  user_id: userA.id,
+  token: 'ExponentPushToken[spoof]',
+  platform: 'android',
+});
+assert(!!tokenOtherIns, 'outsider cannot insert a push token for someone else');
+const { data: tokensOther } = await c.from('push_tokens').select('*').eq('user_id', userB.id);
+assert((tokensOther ?? []).length === 0, 'outsider cannot read another user push token');
+
+// notification_settings own row
+const { error: settingsErr } = await b.from('notification_settings').upsert({
+  user_id: userB.id,
+  push_enabled: true,
+  chat_enabled: true,
+  urgent_reports_enabled: true,
+  muted_team_ids: [],
+});
+assert(!settingsErr, 'member can write own notification settings');
+const { data: settingsC } = await c
+  .from('notification_settings')
+  .select('*')
+  .eq('user_id', userB.id);
+assert((settingsC ?? []).length === 0, 'outsider cannot read notification settings');
+
+// team_message_reads are private to the reader
+const { data: readsA } = await a
+  .from('team_message_reads')
+  .select('*')
+  .eq('team_id', team.id)
+  .eq('user_id', userB.id);
+assert((readsA ?? []).length === 0, 'another member cannot read someone else read receipt');
+
+// profiles: teammate yes, outsider no
+const { data: membersListed, error: membersListedErr } = await a
+  .from('team_members')
+  .select('user_id, profiles:user_id(display_name)')
+  .eq('team_id', team.id);
+assert(
+  !membersListedErr && (membersListed ?? []).length >= 2,
+  'member can list teammates and their profiles',
+);
+const { data: profileB, error: profileBErr } = await a
+  .from('profiles')
+  .select('id')
+  .eq('id', userB.id);
+assert(!profileBErr && (profileB ?? []).length === 1, 'teammate can read profile');
+const { data: profileOut } = await c.from('profiles').select('id').eq('id', userA.id);
+assert((profileOut ?? []).length === 0, 'outsider cannot read a non-teammate profile');
+
+// team_reports: member insert, outsider cannot read
+const { error: reportErr } = await b.from('team_reports').insert({
+  team_id: team.id,
+  user_id: userB.id,
+  category: 'hazard',
+  severity: 2,
+  note: 'wet floor',
+  latitude: 41.88,
+  longitude: -87.63,
+});
+assert(!reportErr, 'member can insert team report');
+const { data: reportsC } = await c.from('team_reports').select('*').eq('team_id', team.id);
+assert((reportsC ?? []).length === 0, 'outsider cannot read team reports');
+
+// direct membership insert is blocked (RPC only)
+const { error: directMemberErr } = await c.from('team_members').insert({
+  team_id: team.id,
+  user_id: userC.id,
+  role: 'member',
+});
+assert(!!directMemberErr, 'direct team_members insert is blocked');
+
+// Plain member cannot regenerate, change roles, or remove
+const emailD = `plain_${stamp}@example.com`;
+const userD = await makeUser(emailD, password);
+await admin.from('profiles').upsert({ id: userD.id, display_name: 'Plain' });
+const d = await clientAs(emailD, password);
+const { error: dJoinErr } = await d.rpc('join_team', { p_invite_code: newCode });
+if (dJoinErr) throw dJoinErr;
+const { error: memberRegenErr } = await d.rpc('regenerate_invite_code', { p_team_id: team.id });
+assert(!!memberRegenErr, 'member cannot regenerate invite code');
+const { error: memberRoleErr } = await d.rpc('set_member_role', {
+  p_team_id: team.id,
+  p_user_id: userB.id,
+  p_role: 'member',
+});
+assert(!!memberRoleErr, 'member cannot change roles');
+const { error: memberRemoveErr } = await d.rpc('remove_member', {
+  p_team_id: team.id,
+  p_user_id: userB.id,
+});
+assert(!!memberRemoveErr, 'member cannot remove another member');
+
+// Second admin: admin cannot remove admin
+const emailE = `admin2_${stamp}@example.com`;
+const userE = await makeUser(emailE, password);
+await admin.from('profiles').upsert({ id: userE.id, display_name: 'Admin2' });
+const e = await clientAs(emailE, password);
+const { error: eJoinErr } = await e.rpc('join_team', { p_invite_code: newCode });
+if (eJoinErr) throw eJoinErr;
+const { error: promoteErr } = await a.rpc('set_member_role', {
+  p_team_id: team.id,
+  p_user_id: userE.id,
+  p_role: 'admin',
+});
+assert(!promoteErr, 'owner can promote a second admin');
+const { error: adminRemoveAdminErr } = await b.rpc('remove_member', {
+  p_team_id: team.id,
+  p_user_id: userE.id,
+});
+assert(!!adminRemoveAdminErr, 'admin cannot remove another admin');
+
+// Leaving deletes the leaver's location row
+await d.rpc('upsert_team_location', {
+  p_team_id: team.id,
+  p_lat: 41.89,
+  p_lng: -87.64,
+  p_accuracy_m: 8,
+  p_sharing_until: new Date(Date.now() + 60_000).toISOString(),
+});
+const { error: leaveMemberErr } = await d.rpc('leave_team', { p_team_id: team.id });
+assert(!leaveMemberErr, 'plain member can leave');
+const { data: locsAfterLeave } = await a.from('team_locations').select('*').eq('team_id', team.id);
+assert(
+  (locsAfterLeave ?? []).every((r) => r.user_id !== userD.id),
+  'leave_team deletes the leaver location row',
+);
+
+// Remove member deletes their location and ends access
+await b.rpc('upsert_team_location', {
+  p_team_id: team.id,
+  p_lat: 41.88,
+  p_lng: -87.63,
+  p_accuracy_m: 10,
+  p_sharing_until: new Date(Date.now() + 60_000).toISOString(),
+});
 await a.rpc('remove_member', { p_team_id: team.id, p_user_id: userB.id });
 const { data: msgsAfter } = await b.from('team_messages').select('*').eq('team_id', team.id);
 assert((msgsAfter ?? []).length === 0, 'removed member cannot read messages');
@@ -207,4 +367,18 @@ const { data: outbox } = await admin
   .limit(5);
 assert((outbox ?? []).length >= 1, 'chat message enqueued push_outbox');
 
-console.log('RLS scenarios passed.');
+const { data: locsAfterRemove } = await a.from('team_locations').select('*').eq('team_id', team.id);
+assert(
+  (locsAfterRemove ?? []).every((r) => r.user_id !== userB.id),
+  'remove_member deletes the removed member location row',
+);
+
+// Sole owner leave deletes the team
+const { data: solo, error: soloErr } = await c.rpc('create_team', { p_name: 'Solo' });
+if (soloErr) throw soloErr;
+const { error: soloLeaveErr } = await c.rpc('leave_team', { p_team_id: solo.id });
+assert(!soloLeaveErr, 'sole owner can leave');
+const { data: soloLeft } = await admin.from('teams').select('id').eq('id', solo.id);
+assert((soloLeft ?? []).length === 0, 'sole owner leave deletes the team');
+
+console.log(`RLS scenarios passed (${passed}).`);

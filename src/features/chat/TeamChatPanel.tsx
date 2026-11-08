@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 
+import { deletedSenderLabel } from '@/features/chat/senderLabel';
 import { useTeamChat } from '@/features/chat/useTeamChat';
 import { sanitizePlainText } from '@/features/teams/validators';
 import { colorForIncident, SOURCE_STYLES } from '@/theme/sourceStyles';
@@ -105,6 +106,7 @@ function MessageRow({
   }
 
   const payload = message.payload ?? {};
+  const senderLabel = deletedSenderLabel(message);
   const isCard = message.kind === 'incident_card' || message.kind === 'service_card';
   const lat = typeof payload.latitude === 'number' ? payload.latitude : null;
   const lng = typeof payload.longitude === 'number' ? payload.longitude : null;
@@ -136,6 +138,11 @@ function MessageRow({
             },
           ]}
         />
+      ) : null}
+      {senderLabel ? (
+        <Text style={{ color: colors.textSecondary, fontWeight: '700', fontSize: 12 }}>
+          {senderLabel}
+        </Text>
       ) : null}
       <Text style={{ color: colors.text, fontWeight: isCard ? '700' : '500' }}>{message.body}</Text>
       {typeof payload.verificationLabel === 'string' ? (

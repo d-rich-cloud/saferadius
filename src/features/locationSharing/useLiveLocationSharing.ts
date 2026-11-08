@@ -7,6 +7,7 @@ import {
   sharingUntilFromDuration,
   type ThrottleState,
 } from '@/features/locationSharing/throttle';
+import { teamToClearOnSwitch } from '@/features/locationSharing/teamSwitch';
 import { haversineMeters } from '@/utils/geo';
 import { useLocationSharingStore } from '@/store/locationSharingStore';
 import { useTeamStore } from '@/store/teamStore';
@@ -31,10 +32,9 @@ export function useLiveLocationSharing() {
 
   // Stop when active team changes
   useEffect(() => {
-    if (!sharing) return;
-    if (storeTeamId && teamId && storeTeamId !== teamId) {
-      void clearMyLocation(storeTeamId).finally(() => stop());
-    }
+    const previousTeamId = teamToClearOnSwitch(sharing, storeTeamId, teamId);
+    if (!previousTeamId) return;
+    void clearMyLocation(previousTeamId).finally(() => stop());
   }, [teamId, storeTeamId, sharing, stop]);
 
   // Expiry check

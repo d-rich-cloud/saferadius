@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { getMagicLinkRedirectUrl, useAuthStore } from '@/features/auth/authStore';
 import { isSupabaseConfigured } from '@/lib/supabase';
+import { flatStyle } from '@/theme/flatStyle';
 import { useThemeColors } from '@/theme/useThemeColors';
 
 export default function SignInScreen() {
@@ -18,14 +19,14 @@ export default function SignInScreen() {
 
   if (!isSupabaseConfigured()) {
     return (
-      <View style={[styles.wrap, { backgroundColor: colors.background }]}>
+      <View style={flatStyle([styles.wrap, { backgroundColor: colors.background }])}>
         <Text style={{ color: colors.text }}>Supabase is not configured.</Text>
       </View>
     );
   }
 
   return (
-    <View style={[styles.wrap, { backgroundColor: colors.background }]}>
+    <View style={flatStyle([styles.wrap, { backgroundColor: colors.background }])}>
       <Text style={[styles.title, { color: colors.text }]}>Sign in</Text>
       <Text style={{ color: colors.textSecondary, marginBottom: 8 }}>
         Email/password or magic link. Required for teams, intel proxy, and push.

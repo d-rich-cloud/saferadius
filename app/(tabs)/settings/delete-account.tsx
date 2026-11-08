@@ -7,6 +7,7 @@ import { useAuthStore } from '@/features/auth/authStore';
 import { performSignOutHygiene } from '@/features/auth/signOutHygiene';
 import { deleteAccountRemote } from '@/features/privacy/deleteAccount';
 import { ACCOUNT_DELETION_CHAT_POLICY } from '@/constants/deletion';
+import { flatStyle } from '@/theme/flatStyle';
 import { useThemeColors } from '@/theme/useThemeColors';
 
 export default function DeleteAccountScreen() {
@@ -22,7 +23,7 @@ export default function DeleteAccountScreen() {
   const user = useAuthStore((s) => s.user);
 
   return (
-    <View style={[styles.wrap, { backgroundColor: colors.background }]}>
+    <View style={flatStyle([styles.wrap, { backgroundColor: colors.background }])}>
       <Text style={[styles.title, { color: colors.danger }]}>Delete account</Text>
       <Text style={{ color: colors.text, lineHeight: 22 }}>
         This permanently deletes your profile, avatar, memberships, team reports you filed, live

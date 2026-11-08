@@ -6,6 +6,7 @@ import {
   registerForPushAsync,
   upsertNotificationSettings,
 } from '@/features/push/api';
+import { flatStyle } from '@/theme/flatStyle';
 import { useThemeColors } from '@/theme/useThemeColors';
 import type { NotificationSettings } from '@/types/team';
 
@@ -30,7 +31,7 @@ export default function NotificationsSettingsScreen() {
   };
 
   return (
-    <View style={[styles.wrap, { backgroundColor: colors.background }]}>
+    <View style={flatStyle([styles.wrap, { backgroundColor: colors.background }])}>
       <Text style={[styles.title, { color: colors.text }]}>Push notifications</Text>
       <Text style={{ color: colors.textSecondary, lineHeight: 22 }}>
         Off by default. Enabling requests permission and registers an Expo push token. Tokens are

@@ -103,10 +103,12 @@ Deno.serve(async (req) => {
     await admin.from('invite_join_attempts').delete().eq('user_id', userId);
 
     if (CHAT_POLICY === 'KEEP_REDACTED') {
-      // Soft-redact: body kept; mark payload so clients show "Deleted user"
+      // Body stays. Sender is cleared so the auth.users delete does not
+      // cascade the row away (FK is ON DELETE SET NULL). Clients show "Deleted user".
       await admin
         .from('team_messages')
         .update({
+          sender_id: null,
           payload: { redactedSender: true },
         })
         .eq('sender_id', userId);
