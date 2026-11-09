@@ -7,7 +7,7 @@ Updated November 9, 2026
 - Repository: `/Users/davidrich/saferadius`.
 - Branch: `cursor/saferadius-ui-fixes-529d` (tracks `origin/cursor/saferadius-ui-fixes-529d`).
 - The branch was three commits ahead of GitHub before this handoff; the keyboard-layout fix was also uncommitted. The handoff and keyboard fix are being included in the GitHub update requested by David. Check `git status -sb` and `git log -3 --oneline --decorate` at pickup for the final state.
-- No `.env` values were read or changed. Do not paste, request, or commit a Maps key. If Dave configures one, it belongs only in his private, gitignored `.env`.
+- I did not inspect or modify `.env`. Expo lint loaded the app's configured environment as part of its normal startup; no values were printed or inspected. Do not paste, request, or commit a Maps key. If Dave configures one, it belongs only in his private, gitignored `.env`.
 - No production/remote Supabase, account/team creation or deletion, device clear, signing changes, or push notifications were part of this handoff.
 
 ## Completed in the latest session
