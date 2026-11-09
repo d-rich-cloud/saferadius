@@ -13,6 +13,39 @@ import { useThemeColors } from '@/theme/useThemeColors';
 
 export type SheetTab = 'threats' | 'services' | 'team';
 
+const SHEET_HANDLE_HEIGHT = 24;
+const SHEET_TAB_ROW_PADDING = 10;
+const HIGHEST_SNAP_FRACTION = 0.88;
+
+/**
+ * Height of the team header, message list, and composer together.
+ * With the keyboard open, gorhom's `extend` behavior snaps to the 88% detent,
+ * so a panel sized for that full detent puts the composer behind the keyboard.
+ * Size it to end at the top of the keyboard instead. The tab bar hides while
+ * the keyboard is open, so it is not part of this height.
+ */
+export function teamChatPanelHeight({
+  windowHeight,
+  snapIndex,
+  bottomInset,
+  keyboardHeight,
+  tabMinHeight = 48,
+}: {
+  windowHeight: number;
+  snapIndex: number;
+  bottomInset: number;
+  keyboardHeight: number;
+  tabMinHeight?: number;
+}): number {
+  if (keyboardHeight > 0) {
+    const sheetTop = windowHeight * (1 - HIGHEST_SNAP_FRACTION);
+    const chrome = SHEET_HANDLE_HEIGHT + tabMinHeight + SHEET_TAB_ROW_PADDING;
+    return Math.max(160, Math.round(windowHeight - keyboardHeight - sheetTop - chrome));
+  }
+  const fraction = snapIndex >= 2 ? HIGHEST_SNAP_FRACTION : 0.48;
+  return Math.max(180, Math.round(windowHeight * fraction - 160 - bottomInset));
+}
+
 type Props = {
   kindCounts: { official: number; realtime_intel: number; team: number };
   filteredIncidents: ThreatIncident[];
@@ -31,6 +64,8 @@ type Props = {
   /** Clears the trailing edge so the 911 button is not on top of Team. */
   tabRowPaddingRight?: number;
   tabMinHeight?: number;
+  /** Height of the software keyboard. Zero when it is hidden. */
+  keyboardHeight?: number;
 };
 
 export const MapBottomSheet = forwardRef<BottomSheet, Props>(function MapBottomSheet(
@@ -51,6 +86,7 @@ export const MapBottomSheet = forwardRef<BottomSheet, Props>(function MapBottomS
     unreadCount = 0,
     tabRowPaddingRight,
     tabMinHeight,
+    keyboardHeight = 0,
   },
   ref,
 ) {
@@ -61,12 +97,17 @@ export const MapBottomSheet = forwardRef<BottomSheet, Props>(function MapBottomS
   const snapPoints = useMemo(() => [88 + insets.bottom, '48%', '88%'], [insets.bottom]);
   const peekOnly = snapIndex === 0;
   const chatVisible = tab === 'team' && snapIndex > 0;
-  const panelHeight = useMemo(() => {
-    const fraction = snapIndex >= 2 ? 0.88 : 0.48;
-    const windowHeight = Dimensions.get('window').height;
-    // Handle, tabs, and the tab bar that overlays the bottom of the sheet.
-    return Math.max(180, Math.round(windowHeight * fraction - 160 - insets.bottom));
-  }, [insets.bottom, snapIndex]);
+  const panelHeight = useMemo(
+    () =>
+      teamChatPanelHeight({
+        windowHeight: Dimensions.get('window').height,
+        snapIndex,
+        bottomInset: insets.bottom,
+        keyboardHeight,
+        tabMinHeight,
+      }),
+    [insets.bottom, keyboardHeight, snapIndex, tabMinHeight],
+  );
 
   return (
     <BottomSheet

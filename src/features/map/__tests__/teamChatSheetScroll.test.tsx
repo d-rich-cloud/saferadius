@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 
-import { MapBottomSheet } from '@/features/map/MapBottomSheet';
+import { MapBottomSheet, teamChatPanelHeight } from '@/features/map/MapBottomSheet';
 import { useTeamStore } from '@/store/teamStore';
 
 jest.mock('react-native-safe-area-context', () => ({
@@ -80,6 +80,30 @@ const sheetProps = {
   services: [],
   attribution: '',
 };
+
+describe('team chat panel height', () => {
+  it('keeps the composer above an open keyboard instead of the full sheet detent', () => {
+    const closed = teamChatPanelHeight({
+      windowHeight: 874,
+      snapIndex: 1,
+      bottomInset: 34,
+      keyboardHeight: 0,
+    });
+    const open = teamChatPanelHeight({
+      windowHeight: 874,
+      snapIndex: 2,
+      bottomInset: 34,
+      keyboardHeight: 336,
+    });
+    expect(closed).toBe(Math.max(180, Math.round(874 * 0.48 - 160 - 34)));
+    const extended = Math.max(180, Math.round(874 * 0.88 - 160 - 34));
+    const sheetTop = 874 * (1 - 0.88);
+    const chrome = 24 + 48 + 10;
+    expect(open).toBe(Math.max(160, Math.round(874 - 336 - sheetTop - chrome)));
+    expect(open).toBeLessThan(extended);
+    expect(sheetTop + chrome + open).toBeLessThanOrEqual(874 - 336);
+  });
+});
 
 describe('team chat sheet scrolling', () => {
   beforeEach(() => {

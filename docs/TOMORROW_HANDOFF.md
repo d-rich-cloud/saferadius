@@ -1,42 +1,55 @@
-# SafeRadius — pickup notes for Monday, November 9, 2026
+# SafeRadius — next-session handoff
 
-## Where things are
+Updated November 9, 2026
 
-- App repository: `/Users/davidrich/saferadius` (not the Desktop `xcode` folder; that folder contains Xcode and its downloads).
-- Local branch: `cursor/saferadius-ui-fixes-529d`.
-- Latest project commit: `c7923ad` (`feat: add per-device access revocation and clear requests`), on top of `eeeb173`.
-- At wrap-up, the tracked/untracked Git working tree was clean and the branch was two commits ahead of `origin/cursor/saferadius-ui-fixes-529d`. Nothing was pushed.
-- iOS build artifact exists at `/tmp/saferadius-ios-derived/Build/Products/Debug-iphonesimulator/SafeRadius.app`.
-- Android debug APK exists at `/Users/davidrich/saferadius/android/app/build/outputs/apk/debug/app-debug.apk`.
-- No build was run during wrap-up; artifact presence was checked only.
+## Current position
 
-## Simulator and device state
+- Repository: `/Users/davidrich/saferadius`.
+- Branch: `cursor/saferadius-ui-fixes-529d` (tracks `origin/cursor/saferadius-ui-fixes-529d`).
+- The branch was three commits ahead of GitHub before this handoff; the keyboard-layout fix was also uncommitted. The handoff and keyboard fix are being included in the GitHub update requested by David. Check `git status -sb` and `git log -3 --oneline --decorate` at pickup for the final state.
+- No `.env` values were read or changed. Do not paste, request, or commit a Maps key. If Dave configures one, it belongs only in his private, gitignored `.env`.
+- No production/remote Supabase, account/team creation or deletion, device clear, signing changes, or push notifications were part of this handoff.
 
-- The iPhone 18 Pro on iOS 27.2 is booted (UDID `4BA295E5-5CAD-4A05-B5FC-BB329522C1DD`).
-- Xcode selected by `xcode-select` is `/Applications/Xcode.app/Contents/Developer`.
-- The downloaded Xcode 27.2 copy is `/Users/davidrich/Desktop/xcode/Xcode.app`; it contains `Contents/Applications/DeviceHub.app` and has no `Contents/Developer/Applications/Simulator.app`.
-- For this Xcode version, use **Device Hub** to view and interact with the simulator; do not keep looking for a separately bundled `Simulator.app` in this copy.
-- Accessibility was enabled for Cursor earlier. Device Hub interaction was not freshly exercised at wrap-up.
+## Completed in the latest session
 
-## App status and test gaps
+- Fixed the Team chat keyboard layout: the tab bar hides while the keyboard is open, and the chat panel height is constrained so the composer and Send control stay above the keyboard.
+- Added a focused unit test for the keyboard-aware panel-height calculation.
+- The keyboard behavior was visually checked on the iPhone 18 Pro: composer and Send visible with the keyboard, tab bar hidden; no chat message was sent.
+- Latest reported checks passed: Jest (43 suites / 137 tests), TypeScript (`npm run typecheck`), Expo lint (`npm run lint`), Prettier on the four changed source/test files, and `git diff --check`. Jest emitted a non-failing React `act()` warning in the team-chat sheet test.
 
-- Earlier, iOS and Android debug builds were reported successful. iOS opened to the map screen; Android showed its UI behind a system/launcher dialog. The Android dialog was not confirmed to be an app crash.
-- The remote per-device revoke-and-clear feature and shared team-asset/local-clear work are in the two local commits. Earlier reported checks: TypeScript, Expo lint, Prettier, Jest (43 suites / 136 tests), Expo Doctor (20/20), and local iOS/Android debug builds. Those checks were not rerun tonight.
-- No authenticated two-device smoke test, local-clear interaction test, iPhone Settings/Perf Monitor/300-marker measurement, or Android 300-marker FPS measurement has been completed.
-- Android map tiles / marker performance still need a valid Maps SDK key. Do not request or add a key in chat or change `.env`; Dave may configure it privately if desired.
-- Earlier live Supabase verification passed against local Supabase, but the later rerun refused because the shell could not confirm the exact local API URL. Never apply migrations or run live tests against remote/production Supabase.
+## Native build state / first step next time
 
-## Tomorrow's order
+- The earlier `device_build` attempts reported that the iOS project and Android Gradle wrapper were missing. A later filesystem check on this machine found `ios/SafeRadius.xcodeproj/project.pbxproj` and executable `android/gradlew` present.
+- Both native directories are ignored by Git (`/ios` and `/android`); they are local generated files and are not part of the GitHub update. Do not clean or regenerate them blindly: preserve existing native edits and inspect before any Expo prebuild.
+- Resolve the discrepancy first, then attempt fresh debug builds from the repo using the existing native project/wrapper. If either build fails, record the exact error and continue with independent checks rather than deleting/regenerating native state.
+- Devices last reported booted: iPhone 18 Pro (iOS 27.2, UDID `4BA295E5-5CAD-4A05-B5FC-BB329522C1DD`) and Pixel 6a (`emulator-5554`). Confirm current status before relying on it.
+- Xcode is `/Applications/Xcode.app/Contents/Developer`; Device Hub is available. A separate `Simulator.app` is not required.
 
-1. Open Device Hub, select the already-booted iPhone 18 Pro, and verify that its screen is visible and interactive.
-2. On iPhone, exercise Settings and the remote-device list/revoke UI, then verify app launch/foreground behavior and local clear using only disposable test accounts/devices. Do not perform zeroization on a real device.
-3. Run the two-device revoke smoke test against an explicitly confirmed non-production backend: revoke only one registered phone; confirm that phone's still-valid session is denied immediately; reconnect/open it and confirm SafeRadius-local data is cleared and the request acknowledged; confirm the second phone remains usable and account/team/membership/chat data remains intact.
-4. Cold-boot the Android emulator and assess the earlier system/launcher dialog. If it is clear, capture the 300-marker FPS; without the Maps key, record the map limitation instead of claiming a valid measurement.
-5. Continue the Settings-screen, keyboard, and smoke-list checks from `docs/RELEASE_CHECKLIST.md`. Keep the work local; do not push without Dave's explicit approval.
+## Remaining first-user-test work
 
-## Safety and boundaries
+1. Fresh-build and install the latest source on iPhone 18 Pro and Pixel 6a; recheck the iPhone chat keyboard layout on that build.
+2. Cold-launch the Pixel and check whether the earlier Android “Process system isn't responding” dialog recurs. Classify using app-filtered logs; it was previously assessed as a system-server issue, not a SafeRadius crash.
+3. Android map tiles and valid marker/FPS testing require Dave to configure a Maps SDK key privately. Until then, keep the existing missing-key fallback and record map/FPS as blocked; do not claim a performance result.
+4. Remaining controlled-test gaps: full disposable-account sign-up/delete smoke, iPhone Settings/Perf Monitor checks, 300-marker JS/UI performance on devices, and any desired two-device smoke under a confirmed local-only backend.
+5. Optionally clean up the accidentally created `SafeRadius Smoke` fixture only after verifying its exact identity and that it is local/test-only. It was left pending deletion.
 
-- Do not edit `.env`, add/request a Maps key, change the Android missing-key fallback, or touch production data.
-- Do not create or delete real users/teams. Remove only uniquely identifiable disposable local fixtures created for tests.
-- Remote clearing is not guaranteed for an offline, powered-off, force-quit, uninstalled, or permanently disconnected phone. Push is best effort and does not itself execute a wipe.
-- No project source changes, database changes, device clear, or push were performed during wrap-up.
+## Safety / operating boundaries
+
+- Supabase tests and fixtures: local only (`127.0.0.1:54321` API / `54322` DB). Never switch to production or a remote project for smoke tests.
+- Use only disposable `@example.com` / `@test.local` fixtures; do not create/delete real people or teams.
+- Do not modify `.env`, paste a Maps key into chat, change the Android missing-key fallback, or change iOS signing entitlements.
+- Do not send a push, clear a real device, or commit/push unless David explicitly asks. (David explicitly requested the GitHub update for this handoff.)
+- Remote per-device clear is best-effort and requires the device to reconnect/open the app; it is not a guaranteed wipe of an offline or uninstalled device.
+
+## Useful commands
+
+```bash
+cd /Users/davidrich/saferadius
+git status -sb
+npm run typecheck
+npm run lint
+npm test -- --runInBand
+npm run format:check
+```
+
+For local-only live Supabase checks, confirm the API URL is exactly `http://127.0.0.1:54321` before running the documented scripts. Never print environment values while checking configuration.

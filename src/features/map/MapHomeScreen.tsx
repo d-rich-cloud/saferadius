@@ -493,6 +493,7 @@ export function MapHomeScreen() {
         onShareService={(svc) => void shareService(svc)}
         tabRowPaddingRight={emergencyLayout?.tabRowPaddingRight}
         tabMinHeight={emergencyLayout?.team.height}
+        keyboardHeight={keyboardHeight}
       />
 
       <LocationPermissionGate
