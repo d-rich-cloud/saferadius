@@ -88,13 +88,18 @@ export default function RootLayout() {
   );
 
   useEffect(() => {
-    try {
-      assertRequiredPublicEnv();
-    } catch (error) {
-      console.error(error);
-    }
-    void SplashScreen.hideAsync();
-    void useAuthStore.getState().init();
+    void (async () => {
+      try {
+        assertRequiredPublicEnv();
+      } catch (error) {
+        console.error(error);
+      }
+      try {
+        await useAuthStore.getState().init();
+      } finally {
+        await SplashScreen.hideAsync();
+      }
+    })();
   }, []);
 
   return (

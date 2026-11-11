@@ -6,6 +6,14 @@
 import { createServer } from 'node:http';
 import { createClient } from '@supabase/supabase-js';
 
+import {
+  assertLocalApi,
+  cleanupOwnedFixtures,
+  formatLeftovers,
+  leftoverFixtures,
+  messagesForTeam,
+} from './live-harness.mjs';
+
 const url = process.env.SUPABASE_URL;
 const anon = process.env.SUPABASE_ANON_KEY;
 const service = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -13,6 +21,7 @@ if (!url || !anon || !service) {
   console.error('Missing Supabase env. See docs/VERIFY_LOCALLY.md');
   process.exit(1);
 }
+assertLocalApi(url);
 
 const admin = createClient(url, service, { auth: { persistSession: false } });
 const password = 'TestPass123!';
@@ -32,6 +41,7 @@ async function makeUser(email) {
     email_confirm: true,
   });
   if (error) throw error;
+  owned.userIds.push(data.user.id);
   return data.user;
 }
 
@@ -72,6 +82,8 @@ const mock = createServer((req, res) => {
 
 await new Promise((resolve) => mock.listen(8787, '0.0.0.0', resolve));
 
+const owned = { userIds: [], teamIds: [] };
+let cleanupError = null;
 try {
   const owner = await makeUser(`edge_owner_${stamp}@example.com`);
   const member = await makeUser(`edge_member_${stamp}@example.com`);
@@ -85,6 +97,7 @@ try {
     p_name: 'Edge Team',
   });
   if (teamErr) throw teamErr;
+  owned.teamIds.push(team.id);
   for (const email of [
     `edge_member_${stamp}@example.com`,
     `edge_muted_${stamp}@example.com`,
@@ -96,11 +109,11 @@ try {
     if (error) throw error;
   }
 
-  const iosToken = 'ExponentPushToken[ios-live-edge]';
-  const androidOk = 'ExponentPushToken[android-live-edge]';
-  const androidBad = 'ExponentPushToken[android-invalid]';
-  const senderToken = 'ExponentPushToken[ios-sender-excluded]';
-  const disabledToken = 'ExponentPushToken[android-push-disabled]';
+  const iosToken = `ExponentPushToken[ios-live-edge-${stamp}]`;
+  const androidOk = `ExponentPushToken[android-live-edge-${stamp}]`;
+  const androidBad = `ExponentPushToken[android-invalid-${stamp}]`;
+  const senderToken = `ExponentPushToken[ios-sender-excluded-${stamp}]`;
+  const disabledToken = `ExponentPushToken[android-push-disabled-${stamp}]`;
 
   const tokenRows = [
     { user_id: member.id, token: iosToken, platform: 'ios' },
@@ -181,19 +194,26 @@ try {
   }
   assert(!!processed?.processed_at, 'push outbox row processed by the scheduled drain');
 
-  const flat = received.flat();
-  const tos = flat.map((m) => m.to);
+  const mine = messagesForTeam(received, team.id);
+  const tos = mine.map((message) => message.to);
+  assert(mine.length > 0, 'push mock received this run only');
   assert(tos.includes(iosToken), 'iOS Expo token was sent');
   assert(tos.includes(androidBad), 'Android Expo token was sent');
   assert(!tos.includes(senderToken), 'sender token is excluded');
   assert(!tos.includes(androidOk), 'muted team is excluded');
   assert(!tos.includes(disabledToken), 'push_enabled false is excluded');
   assert(
-    flat.every((m) => !String(m.body).includes('41.878') && !String(m.body).includes('-87.629')),
+    mine.every(
+      (message) =>
+        !String(message.body).includes('41.878') && !String(message.body).includes('-87.629'),
+    ),
     'push text has no coordinates',
   );
   assert(
-    flat.some((m) => String(m.body).includes('[loc]') || String(m.body).includes('[location]')),
+    mine.some(
+      (message) =>
+        String(message.body).includes('[loc]') || String(message.body).includes('[location]'),
+    ),
     'coordinates were replaced in the push text',
   );
 
@@ -241,7 +261,7 @@ try {
 
   await admin.from('push_tokens').insert({
     user_id: member.id,
-    token: 'ExponentPushToken[member-delete]',
+    token: `ExponentPushToken[member-delete-${stamp}]`,
     platform: 'ios',
   });
   await admin.from('team_locations').insert({
@@ -301,6 +321,7 @@ try {
     p_name: 'Solo Edge',
   });
   if (soloTeamErr) throw soloTeamErr;
+  owned.teamIds.push(soloTeam.id);
   const soloDelete = await fetch(`${url}/functions/v1/delete-account`, {
     method: 'POST',
     headers: {
@@ -319,4 +340,14 @@ try {
   console.log(`Edge live checks passed (${passed}).`);
 } finally {
   mock.close();
+  try {
+    await cleanupOwnedFixtures(admin, owned);
+    const left = await leftoverFixtures(admin, owned);
+    const message = formatLeftovers(left);
+    if (message) cleanupError = new Error(message);
+  } catch (error) {
+    cleanupError = error instanceof Error ? error : new Error('cleanup failed');
+  }
+  if (cleanupError) console.error(cleanupError.message);
 }
+if (cleanupError) throw cleanupError;

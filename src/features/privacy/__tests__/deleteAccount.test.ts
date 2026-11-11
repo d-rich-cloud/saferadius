@@ -1,11 +1,17 @@
 import { ACCOUNT_DELETION_CHAT_POLICY } from '@/constants/deletion';
-import { deleteAccountRemote } from '@/features/privacy/deleteAccount';
+import {
+  SIGNED_OUT_DELETE_MESSAGE,
+  deleteAccountRemote,
+  resolveDeleteAccountEmail,
+} from '@/features/privacy/deleteAccount';
+
+const mockGetSession = jest.fn();
 
 jest.mock('@/lib/supabase', () => ({
   isSupabaseConfigured: () => true,
   getSupabase: () => ({
     auth: {
-      getSession: async () => ({ data: { session: { access_token: 'tok' } } }),
+      getSession: () => mockGetSession(),
     },
   }),
 }));
@@ -16,6 +22,9 @@ jest.mock('@/lib/env', () => ({
 
 describe('deleteAccountRemote', () => {
   beforeEach(() => {
+    mockGetSession.mockResolvedValue({
+      data: { session: { access_token: 'tok', user: { email: 'a@test.local' } } },
+    });
     // @ts-expect-error test mock
     global.fetch = jest.fn();
   });
@@ -38,6 +47,16 @@ describe('deleteAccountRemote', () => {
       'https://example.supabase.co/functions/v1/delete-account',
       expect.objectContaining({ method: 'POST' }),
     );
+  });
+
+  it('reads the email from the current auth session', async () => {
+    await expect(resolveDeleteAccountEmail()).resolves.toBe('a@test.local');
+  });
+
+  it('does not invent an email when the session is gone', async () => {
+    mockGetSession.mockResolvedValue({ data: { session: null } });
+    await expect(resolveDeleteAccountEmail()).resolves.toBeNull();
+    expect(SIGNED_OUT_DELETE_MESSAGE).toMatch(/Sign in again/);
   });
 
   it('documents KEEP_REDACTED chat policy', () => {

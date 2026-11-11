@@ -133,7 +133,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       set({ session: null, user: null });
       return;
     }
-    await getSupabase().auth.signOut();
+    const supabase = getSupabase();
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) await supabase.auth.signOut({ scope: 'local' });
+    } catch {
+      await supabase.auth.signOut({ scope: 'local' });
+    }
     set({ session: null, user: null });
   },
 }));

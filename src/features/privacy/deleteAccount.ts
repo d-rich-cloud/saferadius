@@ -3,6 +3,15 @@ import { getSupabase, isSupabaseConfigured } from '@/lib/supabase';
 
 export type DeleteAccountResult = { ok: true } | { ok: false; error: string; code?: string };
 
+export const SIGNED_OUT_DELETE_MESSAGE = 'Sign in again before deleting your account.';
+
+export async function resolveDeleteAccountEmail(): Promise<string | null> {
+  if (!isSupabaseConfigured()) return null;
+  const session = (await getSupabase().auth.getSession()).data.session;
+  const email = session?.user?.email?.trim();
+  return email ? email : null;
+}
+
 export async function deleteAccountRemote(confirm: string): Promise<DeleteAccountResult> {
   if (!isSupabaseConfigured()) {
     return { ok: false, error: 'Supabase is not configured.' };

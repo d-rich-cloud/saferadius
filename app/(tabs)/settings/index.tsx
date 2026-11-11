@@ -29,6 +29,7 @@ export default function SettingsScreen() {
   const radiusMeters = useRadiusStore((state) => state.radiusMeters);
   const selected = RADIUS_OPTIONS.find((option) => option.id === radiusId);
   const user = useAuthStore((s) => s.user);
+  const authReady = useAuthStore((s) => s.ready);
   const signOut = useAuthStore((s) => s.signOut);
 
   const appearance = useSettingsStore((s) => s.appearance);
@@ -216,7 +217,7 @@ export default function SettingsScreen() {
           <Text style={[styles.cardBody, { color: colors.textSecondary }]}>
             Set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY to enable sign-in.
           </Text>
-        ) : user ? (
+        ) : !authReady ? null : user ? (
           <>
             <Text style={[styles.cardBody, { color: colors.textSecondary }]}>{user.email}</Text>
             <Pressable

@@ -1,6 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
 import { env } from '@/lib/env';
+import { secureAuthStorage } from '@/lib/secureAuthStorage';
 
 let client: SupabaseClient | null = null;
 
@@ -20,6 +21,7 @@ export function getSupabase(): SupabaseClient {
         persistSession: true,
         autoRefreshToken: true,
         detectSessionInUrl: false,
+        storage: secureAuthStorage,
       },
     });
   }
