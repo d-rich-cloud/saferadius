@@ -26,6 +26,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       NSPhotoLibraryUsageDescription:
         'SafeRadius uses your photo library so you can set a profile avatar for your team.',
       // No NSLocationAlways* / background location keys — foreground only.
+      // Standard HTTPS only; skips the export-compliance question on each TestFlight upload.
+      ITSAppUsesNonExemptEncryption: false,
     },
     config: {
       googleMapsApiKey: process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY,

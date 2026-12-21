@@ -26,6 +26,14 @@
       "env": {
         "EXPO_PUBLIC_APP_CHANNEL": "production"
       }
+    },
+    "testflight": {
+      "extends": "preview",
+      "distribution": "store",
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_APP_CHANNEL": "preview"
+      }
     }
   },
   "submit": {
@@ -44,6 +52,9 @@
       "android": {
         "track": "internal"
       }
+    },
+    "testflight": {
+      "ios": {}
     }
   }
 }
