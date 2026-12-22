@@ -44,6 +44,7 @@ export default function IntelSourcesScreen() {
           'socrata-chicago': true,
           'socrata-nyc': true,
           'socrata-la': true,
+          'boston-open-data': true,
           team: true,
           mock: true,
         });
@@ -56,6 +57,7 @@ export default function IntelSourcesScreen() {
           'socrata-chicago': true,
           'socrata-nyc': true,
           'socrata-la': true,
+          'boston-open-data': true,
           team: true,
           mock: true,
         });

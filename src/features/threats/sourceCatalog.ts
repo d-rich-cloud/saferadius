@@ -68,6 +68,15 @@ export const SOURCE_CATALOG: readonly SourceCatalogEntry[] = [
     typicalFreshness: 'About bi-weekly',
   },
   {
+    id: 'boston-open-data',
+    displayName: 'Boston Open Data',
+    kind: 'official',
+    requiresCredentials: false,
+    description:
+      'BPD crime incidents via Analyze Boston CKAN (2023–Present resource). No API key required.',
+    typicalFreshness: 'Geocoded rows often weeks behind; ungeocoded feed newer',
+  },
+  {
     id: 'team',
     displayName: 'Team Reports',
     kind: 'team',

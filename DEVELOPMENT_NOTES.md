@@ -17,16 +17,17 @@ App (JWT)
 
 ## Data sources
 
-| Source                     | Kind              | Status                                                          |
-| -------------------------- | ----------------- | --------------------------------------------------------------- |
-| Socrata Chicago / NYC / LA | Official          | Live when city covers coords; **lag** ~8d / 5+ weeks / ~3 weeks |
-| Dataminr                   | Real-time intel   | Optional; needs secrets                                         |
-| Citizen Enterprise         | Real-time intel   | Dormant until credentials                                       |
-| Crimeometer / SpotCrime    | Official          | Optional via proxy                                              |
-| Team reports               | Team              | Live with Supabase                                              |
-| Google Places (New)        | Services          | Optional (`GOOGLE_PLACES_API_KEY`)                              |
-| OSM Overpass               | Services fallback | Always available via proxy                                      |
-| Mock provider              | Demo              | **Dev only** — blocked in preview/production                    |
+| Source                     | Kind              | Status                                                                                   |
+| -------------------------- | ----------------- | ---------------------------------------------------------------------------------------- |
+| Socrata Chicago / NYC / LA | Official          | Live when city covers coords; **lag** ~8d / 5+ weeks / ~3 weeks                          |
+| Boston Analyze Boston CKAN | Official          | Live in Boston bbox (`boston-open-data`); geocoded lag often weeks (see provider config) |
+| Dataminr                   | Real-time intel   | Optional; needs secrets                                                                  |
+| Citizen Enterprise         | Real-time intel   | Dormant until credentials                                                                |
+| Crimeometer / SpotCrime    | Official          | Optional via proxy                                                                       |
+| Team reports               | Team              | Live with Supabase                                                                       |
+| Google Places (New)        | Services          | Optional (`GOOGLE_PLACES_API_KEY`)                                                       |
+| OSM Overpass               | Services fallback | Always available via proxy                                                               |
+| Mock provider              | Demo              | **Dev only** — blocked in preview/production                                             |
 
 ## Secrets
 
@@ -93,9 +94,10 @@ See `docs/VERIFY_LOCALLY.md` when Docker/CLI unavailable in CI agents.
 - Supabase tier (Realtime, Storage, Edge)
 - Expo push volume
 
-## Known data lag (observed M3)
+## Known data lag (observed M3 / Boston 2026-12-22)
 
 - Chicago ~8 days · NYC 5+ weeks · LA ~3 weeks
+- Boston CKAN: overall OCCURRED_ON_DATE ~3 days; **geocoded** map rows ~55 days (Lat/Long often null on the newest reports)
 
 ## Map stress (M4 open item)
 
