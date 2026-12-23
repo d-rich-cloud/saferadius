@@ -18,7 +18,7 @@ Who needs what:
 | **Expo / EAS** | Cloud builds, internal distribution, submit to stores, project id for push tokens | David | [https://expo.dev/signup](https://expo.dev/signup) → create project matching slug `saferadius` | Free tier often enough for a few preview builds; paid plans if you exceed build minutes | `EXPO_PUBLIC_EAS_PROJECT_ID` → `app.config.ts` `extra.eas.projectId` / `src/lib/env.ts` `easProjectId`; profiles in `eas.json` |
 | **Apple Developer Program** | Sign iOS builds, TestFlight, device install | David | [https://developer.apple.com/programs/](https://developer.apple.com/programs/) | ~US$99 / year | EAS credentials; `eas.json` submit `ios.ascAppId` (placeholder `[CLIENT_ASC_APP_ID]` until set); bundle id `IOS_BUNDLE_ID` or default `com.saferadius.app` in `app.config.ts` |
 | **App Store Connect** | TestFlight invites for the two testers | David | [https://appstoreconnect.apple.com/](https://appstoreconnect.apple.com/) | Included with Apple Developer | Same `ascAppId`; tester Apple IDs invited in TestFlight |
-| **Google Play Console** | Optional Android internal testing track | David | [https://play.google.com/console/signup](https://play.google.com/console/signup) | One-time ~US$25 | `eas.json` submit `android.track: "internal"`; package `ANDROID_PACKAGE` or default `com.saferadius.app` |
+| **Google Play Console** | Optional later — Play internal testing track | David | [https://play.google.com/console/signup](https://play.google.com/console/signup) | One-time ~US$25 | **Not required** for friend APKs: use EAS profile `android-preview` (`eas.json` → APK). Submit profile still has `android.track: "internal"` for when Play exists; package `ANDROID_PACKAGE` or default `com.saferadius.app` |
 | **Google Cloud (Maps SDK)** | Android (and optional iOS Google) map tiles via `react-native-maps` | David | [https://console.cloud.google.com/](https://console.cloud.google.com/) → enable Maps SDK for Android/iOS | Free monthly credit then usage-based; restrict by package/bundle | **`EXPO_PUBLIC_GOOGLE_MAPS_API_KEY`** in EAS env / local `.env`; wired in `app.config.ts` `ios.config.googleMapsApiKey` and `android.config.googleMaps.apiKey`; read in `src/lib/env.ts` |
 | **Supabase** | Auth, Postgres+RLS, Realtime, Storage (avatars), Edge Functions | David | [https://supabase.com/dashboard](https://supabase.com/dashboard) | Free tier usually fine for 2 testers; Pro if you need more | Public: `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY`. Server: project URL + service role / secret key in dashboard & Vault (never in the app bundle) |
 | **Tester email inboxes** | Receive magic links if used; password sign-up is enough for the friend test | Each tester | Their own email | Free | Supabase Auth users — not env vars |
@@ -76,8 +76,8 @@ Set via Supabase Dashboard → Edge Functions → secrets (or CLI). **None** are
 | --- | --- | --- | --- | --- |
 | `GOOGLE_PLACES_API_KEY` | Places Nearby (New) via proxy | David | Google Cloud usage | Optional (OSM fallback exists) |
 | `USE_INTEL_MOCKS` | `true` to serve mock intel/places from proxy | David | Free | Local/dev only; avoid on friend preview |
-| `DATAMINR_CLIENT_ID` / `DATAMINR_CLIENT_SECRET` | Dataminr OAuth | David | Vendor contract | Optional |
-| `DATAMINR_PRODUCT` | `pulse` or `first_alert` | David | — | Optional |
+| `DATAMINR_CLIENT_ID` / `DATAMINR_CLIENT_SECRET` | Dataminr OAuth | David | Vendor contract | Optional — see **`docs/DATAMINR_SETUP.md`** |
+| `DATAMINR_PRODUCT` | `pulse` or `first_alert` | David | — | Optional (default pulse) |
 | `DATAMINR_LIST_IDS` | Pulse list IDs | David | — | Optional for Pulse |
 | `DATAMINR_FIRST_ALERT_ALERTS_URL` | First Alert alerts URL | David | — | If product=`first_alert` |
 | `DATAMINR_FIRST_ALERT_FIELD_MAP` | Optional JSON field map | David | — | Optional |
@@ -108,11 +108,14 @@ Testers never set these.
 
 | Setting | Value / place | Who |
 | --- | --- | --- |
-| App scheme | `saferadius` in `app.config.ts` | Already in code |
+| App scheme | `saferadius` in `app.config.ts` (+ Android `intentFilters`) | Already in code |
 | Auth redirect | `saferadius://auth/callback` in Supabase Auth → Redirect URLs (and `supabase/config.toml` for local) | **David** on hosted project |
+| Team invite deep link | `saferadius://join?code=INVITECODE` (share from Settings → Teams) | Already in code; works for existing codes |
 | Email confirmations | Hosted project policy; local config may disable confirmations for password sign-up | David |
 
 Magic link does **not** create accounts in this app’s intended flow; testers should **Create account** with a password first.
+
+**Tester invite path:** owner shares link/code → invitee opens app (deep link pre-fills) → after disclaimer, onboarding prompts sign-in → join with code. Manual **Settings → Teams → Join with invite code** still works.
 
 ---
 
@@ -143,7 +146,7 @@ Magic link does **not** create accounts in this app’s intended flow; testers s
 1. Supabase project + migrations + three Edge Functions + Auth redirect `saferadius://auth/callback`.  
 2. Expo/EAS project + `EXPO_PUBLIC_EAS_PROJECT_ID`.  
 3. EAS secrets: Supabase URL + anon key (+ Maps key if Android).  
-4. Apple Developer (for iOS) and/or Play or EAS Android internal link.  
+4. Apple Developer (for iOS) and/or EAS `android-preview` APK link (Play Console optional later).  
 5. Preview builds installed by both testers.  
 
-Optional later: Places/Dataminr/etc. Edge secrets, Play production, counsel legal text.
+Optional later: Places/Dataminr Edge secrets (see `docs/DATAMINR_SETUP.md`), Play Console, counsel legal text.

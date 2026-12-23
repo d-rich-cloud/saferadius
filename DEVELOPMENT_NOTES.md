@@ -43,7 +43,7 @@ App (JWT)
 
 ## Supabase dashboard settings (Dave)
 
-1. Auth redirect URLs: `saferadius://auth/callback` (+ Expo Go URL if used)
+1. Auth redirect URLs: `saferadius://auth/callback` (+ Expo Go URL if used). Team invites use `saferadius://join?code=…` (no Supabase config needed). Dataminr: `docs/DATAMINR_SETUP.md`.
 2. Enable Email OTP / magic link (same project as password auth)
 3. Push drain is scheduled in SQL (`pg_cron` + `pg_net` every 10 seconds) once Vault has `project_url` and `secret_key`. A dashboard webhook on `push_outbox` INSERT is optional and only lowers latency. See `docs/VERIFY_LOCALLY.md`.
 4. Storage bucket `avatars` is created by migration

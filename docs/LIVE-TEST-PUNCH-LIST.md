@@ -16,7 +16,7 @@ Legend: **Status** = Done / Partial / Not done. **Size** = S / M / L. **Owner** 
 | Map + radius + location permission (foreground only) | **Done** in code (`src/features/map`, `expo-location`; no background location keys in `app.config.ts`) |
 | Threat layer (Socrata cities + optional intel proxy) | **Done** in code; paid intel optional |
 | Emergency places (Google Places via Edge, OSM fallback) | **Done** in code; Places key optional |
-| Teams, invite codes, roles, chat, live location, push pipeline | **Done** in code (M6–M7+) |
+| Teams, invite codes, roles, chat, live location, push pipeline | **Done** in code (M6–M7+); invite deep link `saferadius://join?code=` + post-disclaimer onboarding on post–Build 9 branch |
 | Shared team asset (`teams.asset_user_id` / `set_team_asset`) | **Done** in code + migration `20261108170000_team_asset.sql` |
 | Local “Clear app data” / ZEROIZE + owner/admin device revoke | **Done** in code + migrations `20261108190000_device_lock.sql`, `…_role_check.sql` |
 | Disclaimer gate + delete-account Edge Function | **Done** in code |
@@ -66,7 +66,7 @@ Legend: **Status** = Done / Partial / Not done. **Size** = S / M / L. **Owner** 
 | **What’s missing** | Ability to put a **development or preview binary** on two physical phones. Expo Go is **not** the documented path: `docs/VERIFY_LOCALLY.md` says to use a development build because not every native module is in Expo Go (`expo-secure-store`, notifications project id, maps, etc.). |
 | **Recommended path for a 2-person friend test** | |
 | **iOS** | Apple Developer Program → EAS `preview` (or `development`) build → **TestFlight** internal / external testing, **or** EAS internal distribution if devices are registered. `eas.json` submit preview uses `ascAppId: "[CLIENT_ASC_APP_ID]"` — replace before `eas submit`. |
-| **Android** | EAS `preview` build → install via **EAS internal distribution link** (fastest for two friends) **or** Play Console **internal testing** track (`eas.json` submit `android.track: "internal"`). |
+| **Android** | EAS **`android-preview`** profile → downloadable **APK** (no Play account). Optional later: Play Console internal track (`eas.json` submit `android.track: "internal"`). |
 | **Both** | Expo account + EAS project; set `EXPO_PUBLIC_EAS_PROJECT_ID` (required for reliable Expo push tokens on modern Android — `src/features/push/api.ts`, `src/lib/env.ts`). |
 | **Fees (approx.)** | Apple Developer ~US$99/year; Google Play one-time ~US$25; Expo/EAS free tier often enough for a couple of preview builds (check current Expo pricing); Supabase free tier usually enough for two testers. |
 | **Done already** | `eas.json` profiles (`development` internal + dev client, `preview` internal + autoIncrement, `production`); `app.config.ts` scheme `saferadius`, default bundle/package `com.saferadius.app`. |
@@ -185,7 +185,7 @@ Legend: **Status** = Done / Partial / Not done. **Size** = S / M / L. **Owner** 
 | --- | --- | --- | --- |
 | 1 | Fresh launch → read disclaimer → **I understand** | Same | Cannot use app until accepted; Settings still shows “Not for emergencies — call 911” |
 | 2 | Settings → create account (email + password) → set display name | Same with **different** email | Both stay signed in after force-quit / relaunch (secure store) |
-| 3 | Teams → **Create team** → Copy invite | Teams → Join with code | Both see same team as active |
+| 3 | Teams → **Create team** → Share / Copy link | Open invite link or Join with code (onboarding may prompt after disclaimer) | Both see same team as active |
 | 4 | Open map; allow location; set radius | Same | Map/radius (iOS always; Android only if Maps key was baked in) |
 | 5 | Start **live location** sharing | Confirm A’s marker (initial + color) appears; then A stops | Marker appears then disappears; no location history table for testers to browse |
 | 6 | Swap: B shares, A watches | — | Same behavior |

@@ -102,6 +102,7 @@ export function DisclaimerGate({ children }: { children: ReactNode }) {
                 await writeLocalAccepted(DISCLAIMER_VERSION);
                 await writeRemoteAccepted(DISCLAIMER_VERSION);
                 await queryClient.invalidateQueries({ queryKey: ['disclaimer'] });
+                await queryClient.invalidateQueries({ queryKey: ['disclaimer-local'] });
                 setBusy(false);
               })();
             }}

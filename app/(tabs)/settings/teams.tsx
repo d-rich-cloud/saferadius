@@ -1,10 +1,11 @@
 import * as Clipboard from 'expo-clipboard';
-import * as Sharing from 'expo-sharing';
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
   ScrollView,
+  Share,
   StyleSheet,
   Text,
   TextInput,
@@ -22,6 +23,12 @@ import {
   setMemberRole,
   setTeamAsset,
 } from '@/features/teams/api';
+import {
+  buildTeamInviteUrl,
+  clearPendingInviteCode,
+  inviteShareMessage,
+  readPendingInviteCode,
+} from '@/features/teams/inviteLink';
 import { inviteCodeSchema, teamNameSchema } from '@/features/teams/validators';
 import { TeamDeviceList } from '@/features/devices/TeamDeviceList';
 import { MemberBadge } from '@/features/teams/MemberBadge';
@@ -38,12 +45,19 @@ export default function TeamsScreen() {
   const activeTeamId = useTeamStore((s) => s.activeTeamId);
   const setActiveTeamId = useTeamStore((s) => s.setActiveTeamId);
   const [name, setName] = useState('');
-  const [code, setCode] = useState('');
+  const [codeDraft, setCodeDraft] = useState<string | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [members, setMembers] = useState<TeamMember[]>([]);
   const [invite, setInvite] = useState<string | null>(null);
+  const [shareHint, setShareHint] = useState<string | null>(null);
 
+  const pendingInvite = useQuery({
+    queryKey: ['pending-invite'],
+    queryFn: readPendingInviteCode,
+  });
+
+  const code = codeDraft ?? pendingInvite.data ?? '';
   const active = teams.find((t) => t.id === activeTeamId) ?? null;
   const myRole =
     (members.find((m) => m.user_id === user?.id)?.role as TeamRole | undefined) ?? null;
@@ -106,17 +120,26 @@ export default function TeamsScreen() {
 
       <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
         <Text style={[styles.cardTitle, { color: colors.text }]}>Join with invite code</Text>
+        {pendingInvite.data ? (
+          <Text style={{ color: colors.textSecondary, fontSize: 13 }}>
+            Invite from link pre-filled. Confirm and tap Join.
+          </Text>
+        ) : null}
         <TextInput
           value={code}
-          onChangeText={setCode}
+          onChangeText={setCodeDraft}
           autoCapitalize="characters"
+          autoCorrect={false}
           placeholder="INVITECODE"
           placeholderTextColor={colors.textSecondary}
           style={[styles.input, { borderColor: colors.border, color: colors.text }]}
+          accessibilityLabel="Team invite code"
         />
         <Pressable
           disabled={busy}
           style={[styles.btn, { backgroundColor: colors.tint }]}
+          accessibilityRole="button"
+          accessibilityLabel="Join team"
           onPress={() => {
             setBusy(true);
             setError(null);
@@ -125,7 +148,8 @@ export default function TeamsScreen() {
               void joinTeam(parsed)
                 .then((team) => {
                   setActiveTeamId(team.id);
-                  setCode('');
+                  setCodeDraft('');
+                  void clearPendingInviteCode();
                   refetch();
                   return loadMembers(team.id);
                 })
@@ -177,25 +201,50 @@ export default function TeamsScreen() {
           <Text style={{ color: colors.textSecondary }}>
             Invite code: {invite ?? active.invite_code}
           </Text>
+          <Text style={{ color: colors.textSecondary, fontSize: 12 }} selectable>
+            Link: {buildTeamInviteUrl(invite ?? active.invite_code)}
+          </Text>
+          {shareHint ? (
+            <Text style={{ color: colors.textSecondary, fontSize: 12 }}>{shareHint}</Text>
+          ) : null}
           <View style={styles.row}>
             <Pressable
               style={[styles.smallBtn, { borderColor: colors.border }]}
-              onPress={() => void Clipboard.setStringAsync(invite ?? active.invite_code)}
+              accessibilityRole="button"
+              accessibilityLabel="Copy invite code"
+              onPress={() => {
+                const value = invite ?? active.invite_code;
+                void Clipboard.setStringAsync(value).then(() =>
+                  setShareHint('Invite code copied.'),
+                );
+              }}
             >
-              <Text style={{ color: colors.text, fontWeight: '700' }}>Copy</Text>
+              <Text style={{ color: colors.text, fontWeight: '700' }}>Copy code</Text>
             </Pressable>
             <Pressable
               style={[styles.smallBtn, { borderColor: colors.border }]}
+              accessibilityRole="button"
+              accessibilityLabel="Copy invite link"
               onPress={() => {
-                const text = `Join my SafeRadius team with code ${invite ?? active.invite_code}`;
-                void Sharing.isAvailableAsync().then((ok) => {
-                  if (ok) {
-                    // Sharing API expects a file URI on some platforms; fall back to clipboard
-                    void Clipboard.setStringAsync(text);
-                  } else {
-                    void Clipboard.setStringAsync(text);
-                  }
-                });
+                const link = buildTeamInviteUrl(invite ?? active.invite_code);
+                void Clipboard.setStringAsync(link).then(() => setShareHint('Invite link copied.'));
+              }}
+            >
+              <Text style={{ color: colors.text, fontWeight: '700' }}>Copy link</Text>
+            </Pressable>
+            <Pressable
+              style={[styles.smallBtn, { borderColor: colors.border }]}
+              accessibilityRole="button"
+              accessibilityLabel="Share invite"
+              onPress={() => {
+                const message = inviteShareMessage(invite ?? active.invite_code);
+                void Share.share({ message })
+                  .then(() => setShareHint(null))
+                  .catch(() => {
+                    void Clipboard.setStringAsync(message).then(() =>
+                      setShareHint('Share unavailable — invite text copied.'),
+                    );
+                  });
               }}
             >
               <Text style={{ color: colors.text, fontWeight: '700' }}>Share</Text>

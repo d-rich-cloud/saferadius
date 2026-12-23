@@ -10,6 +10,8 @@ import { DisplayNameGate } from '@/features/auth/DisplayNameGate';
 import { respondToPendingDeviceClear } from '@/features/devices/deviceClear';
 import { useAuthStore } from '@/features/auth/authStore';
 import { DisclaimerGate } from '@/features/privacy/DisclaimerGate';
+import { InviteDeepLinkListener } from '@/features/teams/InviteDeepLinkListener';
+import { TeamOnboardingGate } from '@/features/teams/TeamOnboardingGate';
 import { assertRequiredPublicEnv } from '@/lib/appEnv';
 import { colors } from '@/theme/colors';
 
@@ -106,16 +108,20 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <QueryClientProvider client={queryClient}>
         <DeviceClearWatcher client={queryClient} />
+        <InviteDeepLinkListener />
         <ThemeProvider
           value={colorScheme === 'dark' ? navigationThemes.dark : navigationThemes.light}
         >
           <DisclaimerGate>
             <DisplayNameGate>
-              <Stack>
-                <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-                <Stack.Screen name="debug-threats" options={{ title: 'Debug Threats' }} />
-                <Stack.Screen name="+not-found" />
-              </Stack>
+              <TeamOnboardingGate>
+                <Stack>
+                  <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+                  <Stack.Screen name="join" options={{ headerShown: false }} />
+                  <Stack.Screen name="debug-threats" options={{ title: 'Debug Threats' }} />
+                  <Stack.Screen name="+not-found" />
+                </Stack>
+              </TeamOnboardingGate>
             </DisplayNameGate>
           </DisclaimerGate>
         </ThemeProvider>

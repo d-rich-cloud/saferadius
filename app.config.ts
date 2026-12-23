@@ -47,6 +47,15 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       'POST_NOTIFICATIONS',
       'READ_MEDIA_IMAGES',
     ],
+    // Foreground-only: never allow a dependency to add Always / background location.
+    blockedPermissions: ['android.permission.ACCESS_BACKGROUND_LOCATION'],
+    intentFilters: [
+      {
+        action: 'VIEW',
+        category: ['BROWSABLE', 'DEFAULT'],
+        data: [{ scheme: 'saferadius' }],
+      },
+    ],
     config: {
       googleMaps: {
         apiKey: process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY,

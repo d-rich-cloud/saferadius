@@ -26,13 +26,18 @@ Production startup **throws** if Supabase URL is localhost / `:54321`.
 ## Build & submit
 
 ```bash
-# Internal iOS (TestFlight / ad hoc via preview profile)
-eas build -p ios --profile preview
-eas submit -p ios --profile preview
+# Internal iOS (TestFlight via dedicated profile — needs ASC app id + Apple creds)
+eas build -p ios --profile testflight
+# eas submit -p ios --profile testflight   # only when David asks
 
-# Internal Android
-eas build -p android --profile preview
-eas submit -p android --profile preview   # Play internal track (eas.json)
+# Internal Android APK (no Google Play account required)
+# Requires EXPO_PUBLIC_GOOGLE_MAPS_API_KEY in EAS env or the map falls back on device.
+eas build -p android --profile android-preview
+# Install: download the .apk from the EAS build page (or eas build:run -p android)
+
+# Optional later — Play internal track (needs Play Console ~US$25)
+# eas build -p android --profile preview
+# eas submit -p android --profile preview
 ```
 
 ## App Store Connect privacy questionnaire (draft from code)
