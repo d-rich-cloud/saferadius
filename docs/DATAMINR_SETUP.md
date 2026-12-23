@@ -91,7 +91,7 @@ With a signed-in app session against the same Supabase project:
 4. Toggle Dataminr **on** (it stays off/disabled when not configured).
 5. On the map, confirm free city sources still load if Dataminr errors or returns empty.
 
-Status endpoint marks Dataminr configured only when **both** `DATAMINR_CLIENT_ID` and `DATAMINR_CLIENT_SECRET` are present (`configuredDataminr` in `intel-proxy`).
+Status endpoint marks Dataminr configured when **both** `DATAMINR_CLIENT_ID` and `DATAMINR_CLIENT_SECRET` are present (`configuredDataminr` in `intel-proxy`). If `DATAMINR_PRODUCT=first_alert`, **`DATAMINR_FIRST_ALERT_ALERTS_URL` is also required** before status shows configured.
 
 ---
 
