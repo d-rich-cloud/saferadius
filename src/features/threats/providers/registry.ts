@@ -3,6 +3,7 @@ import { env } from '@/lib/env';
 import type { ThreatProvider } from '@/types/threat';
 
 import { createProxyThreatProvider } from '@/features/threats/intel/proxyClient';
+import { createBostonProvider } from '@/features/threats/providers/bostonProvider';
 import { createMockProvider } from '@/features/threats/providers/mockProvider';
 import { createAllSocrataProviders } from '@/features/threats/providers/socrataProvider';
 import { createTeamReportsProvider } from '@/features/threats/providers/teamReportsProvider';
@@ -20,6 +21,7 @@ export function createProviderRegistry(options: ProviderRegistryOptions = {}): T
   const fetchImpl = options.fetchImpl ?? fetch;
   const providers: ThreatProvider[] = [
     ...createAllSocrataProviders(fetchImpl),
+    createBostonProvider(undefined, fetchImpl),
     createProxyThreatProvider('dataminr', 'Dataminr', 'realtime_intel'),
     createProxyThreatProvider('citizen', 'Citizen Enterprise', 'realtime_intel'),
     createProxyThreatProvider('crimeometer', 'Crimeometer', 'official'),
