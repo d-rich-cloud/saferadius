@@ -4,7 +4,11 @@
  * iOS uses Apple Maps and does not need this key.
  */
 export const ANDROID_MAPS_KEY_MISSING_COPY =
-  'This Android build has no Google Maps SDK key, so the map is not shown. Add EXPO_PUBLIC_GOOGLE_MAPS_API_KEY to the gitignored .env file, then rebuild the Android app. Teams, chat, and Settings still work.';
+  'The map is not available on this phone right now. Teams, chat, and Settings still work. Ask the person who shared SafeRadius with you if you need the map.';
+
+/** Dev-only detail. Testers cannot edit EAS env or rebuild the app. */
+export const ANDROID_MAPS_KEY_MISSING_DEV_LOG =
+  'Android map hidden: EXPO_PUBLIC_GOOGLE_MAPS_API_KEY was missing at build time. Add a Maps SDK for Android key to the EAS preview environment (or the local gitignored .env) and rebuild.';
 
 export function canMountNativeMap(
   platform: string,

@@ -35,10 +35,15 @@ describe('inviteLink', () => {
     await expect(readPendingInviteCode()).resolves.toBeNull();
   });
 
-  it('includes code and link in share message', () => {
+  it('leads the share message with the plain join code and instructions', () => {
     const message = inviteShareMessage('share12');
-    expect(message).toContain('SHARE12');
-    expect(message).toContain('saferadius://join?code=SHARE12');
+    const codeIndex = message.indexOf('SHARE12');
+    const linkIndex = message.indexOf('saferadius://join?code=SHARE12');
+    expect(message.startsWith('Join my SafeRadius team with this code: SHARE12')).toBe(true);
+    expect(message).toContain('Settings → Teams');
+    expect(message).toContain('tap Join');
+    expect(codeIndex).toBeGreaterThanOrEqual(0);
+    expect(linkIndex).toBeGreaterThan(codeIndex);
   });
 
   it('rejects invalid codes on write', async () => {

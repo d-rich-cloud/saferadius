@@ -1,36 +1,41 @@
 # SafeRadius
 
-Cross-platform mobile app (iOS & Android) that shows the most current criminal-threat information available within a user-selected radius of the user's live GPS location, plus nearest emergency services and team collaboration features.
+Cross-platform mobile app (iOS and Android) that shows criminal-threat information within a user-selected radius of the user's live GPS location, plus nearest emergency services and team collaboration.
 
-**Working title.** Built with Expo (managed), Expo Router, TypeScript (strict), and Supabase (later milestones).
+Built with Expo SDK 58 (managed / CNG), Expo Router, TypeScript (strict), and Supabase.
 
 ## Status
 
-Milestones **1–3B** are implemented (setup, location/radius, threat providers, intel proxy, Dataminr/Citizen/Crimeometer/team reports). Full map UI (M4), services (M5), and full teams/chat (M6–7) are not built yet.
+The current ship tip includes the map, radius, official open-data sources (Chicago, NYC, LA, Boston), emergency services, teams, invite codes, chat, optional live location sharing, and privacy controls.
 
-See `DEVELOPMENT_NOTES.md` for proxy secrets, Dataminr setup, and source legend.
+Internal testing uses:
+
+- iOS: EAS `testflight` profile, then App Store Connect / TestFlight
+- Android: EAS `android-preview` profile, which produces an installable APK
+
+See `DEVELOPMENT_NOTES.md`, `docs/RELEASE_CHECKLIST.md`, and `docs/KEYS-AND-ACCOUNTS.md` for release and key setup. Do not commit secrets.
 
 ## Prerequisites
 
 - Node.js 20+ (22 recommended)
-- Expo Go app on a physical device, **or** an iOS Simulator / Android Emulator
-- For Android maps in a production/dev build: a Google Maps API key in `.env`
+- A development build or internal preview build on a physical device, or an iOS Simulator / Android Emulator
+- Hosted Supabase URL and anon key for preview/production builds
+- For Android map tiles: `EXPO_PUBLIC_GOOGLE_MAPS_API_KEY` in the EAS **preview** environment (or local gitignored `.env`)
 
 ## Setup
 
 ```bash
-cd saferadius
 cp .env.example .env
 npm install
 ```
 
-Fill in `.env` as needed. Milestone 1–2 run without API keys; the map uses Apple Maps on iOS and Google Maps on Android (Android needs `EXPO_PUBLIC_GOOGLE_MAPS_API_KEY` for Google tiles outside Expo Go defaults).
+Fill in `.env` as needed. iOS uses Apple Maps. Android needs `EXPO_PUBLIC_GOOGLE_MAPS_API_KEY` for Google tiles in a native build.
 
 ## Run
 
 ```bash
 npm start
-# then press i (iOS), a (Android), or scan the QR code with Expo Go
+# then press i (iOS), a (Android), or scan the QR code
 
 # or directly:
 npm run ios
@@ -41,40 +46,24 @@ npm run web
 ## Quality checks
 
 ```bash
-npm run typecheck
-npm run lint
-npm run format:check
+npx tsc --noEmit
+npx expo lint
 npm test
 ```
 
-### Threat debug screen (Milestone 3)
+## Builds (do not submit unless asked)
 
-1. `npm start` → open on a device/simulator
-2. Allow location (or simulate coordinates — see city points below)
-3. Settings → **Open threat debug screen** (dev only)
-4. Confirm freshness, provider statuses, and incident list
+```bash
+# iOS TestFlight candidate — uses EAS preview environment
+eas build -p ios --profile testflight
 
-Simulated coordinates:
+# Android internal APK — needs the Maps SDK key in EAS preview
+eas build -p android --profile android-preview
+```
 
-| City                    | Lat     | Lng       |
-| ----------------------- | ------- | --------- |
-| Chicago (City Hall)     | 41.8781 | -87.6298  |
-| NYC (Times Square)      | 40.7580 | -73.9855  |
-| Los Angeles (City Hall) | 34.0522 | -118.2437 |
+Submit credentials (App Store Connect API key path, key ID, issuer ID) are passed at submit time. They are not stored in git. `eas.json` submit profiles set `ascAppId` to `6850225086`.
 
-Set `EXPO_PUBLIC_USE_MOCK_THREATS=true` to force mock data anywhere.
-
-**Note:** The default lookback is 7 days. Chicago/NYC/LA open-data often lag longer than that, so the list may be empty while freshness shows `stale`. For verification of real rows, temporarily call with a longer window (debug shows provider `newestRecordAt`) or force mock.
-
-## Milestone 2 manual test checklist
-
-1. Fresh install → explanation screen appears **before** the system location prompt.
-2. Tap **Continue** → system permission dialog appears.
-3. Grant permission → map shows user location and a teal radius circle.
-4. Switch radius segments: **1 block / 3 blocks / 5 blocks / 1 mile** → circle resizes; status strip updates meters.
-5. Kill and reopen the app → last selected radius is restored.
-6. Deny permission / disable Location Services → helpful message + **Open Settings** works.
-7. Walk ~25 m (or simulate location change) → position updates without rapid battery-heavy polling.
+This project does not ship `expo-updates`. EAS build profiles do not set update channels.
 
 ## Folder structure
 
@@ -85,9 +74,9 @@ src/
   features/
     map/                     # map screen, radius selector
     location/                # permission gate + GPS hook
-    threats/ services/ teams/ chat/ auth/  # later milestones
-  lib/                       # env + future API clients
-  store/                     # Zustand (persisted radius)
+    threats/ services/ teams/ chat/ auth/
+  lib/                       # env + API clients
+  store/                     # Zustand stores
   theme/
   types/
   utils/radius.ts            # single source of truth for radius meters
@@ -95,6 +84,7 @@ src/
 
 ## Notes
 
-- Foreground location only in v1 (`expo-location` plugin disables background modes).
-- Block length is defined as **80 m** in `src/utils/radius.ts` (typical US city block); may become a user setting later.
-- Expo SDK 58 also ships first-party `expo-maps`. This project follows the product stack and uses `react-native-maps` for Circle overlays and broader Expo Go familiarity.
+- Foreground location only (`expo-location` plugin disables background modes).
+- Block length is defined as **80 m** in `src/utils/radius.ts`.
+- Boston geocoded map rows often lag by weeks. The map shows an "as of" date when Boston open data is in use.
+- Invite shares lead with the plain join code. `saferadius://join?code=` is included as a secondary link because Messages often will not make that scheme tappable.

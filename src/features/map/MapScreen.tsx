@@ -6,8 +6,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LocationPermissionGate } from '@/features/location/LocationPermissionGate';
 import {
   ANDROID_MAPS_KEY_MISSING_COPY,
+  ANDROID_MAPS_KEY_MISSING_DEV_LOG,
   canMountNativeMap,
 } from '@/features/map/nativeMapAvailability';
+import { gatedLog } from '@/lib/appEnv';
 import { env } from '@/lib/env';
 import { useUserLocation } from '@/features/location/useUserLocation';
 import { RadiusSelector } from '@/features/map/RadiusSelector';
@@ -61,6 +63,12 @@ export function MapScreen({ onThreatQueryKeyChange }: Props) {
 
   const mapProvider = Platform.OS === 'android' ? PROVIDER_GOOGLE : PROVIDER_DEFAULT;
   const mapsReady = canMountNativeMap(Platform.OS, env.googleMapsApiKey);
+
+  useEffect(() => {
+    if (!mapsReady) {
+      gatedLog(ANDROID_MAPS_KEY_MISSING_DEV_LOG);
+    }
+  }, [mapsReady]);
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
