@@ -7,6 +7,8 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
 const IOS_BUNDLE_ID = process.env.IOS_BUNDLE_ID ?? 'com.saferadius.app'; // [CLIENT_BUNDLE_ID]
 const ANDROID_PACKAGE = process.env.ANDROID_PACKAGE ?? 'com.saferadius.app'; // [CLIENT_BUNDLE_ID]
 const APP_CHANNEL = process.env.EXPO_PUBLIC_APP_CHANNEL ?? 'development';
+/** Maps SDK key from EAS env / local .env. Empty string is treated as missing. */
+const GOOGLE_MAPS_API_KEY = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY?.trim() || undefined;
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
@@ -30,7 +32,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       ITSAppUsesNonExemptEncryption: false,
     },
     config: {
-      googleMapsApiKey: process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY,
+      googleMapsApiKey: GOOGLE_MAPS_API_KEY,
     },
   },
   android: {
@@ -58,7 +60,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ],
     config: {
       googleMaps: {
-        apiKey: process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY,
+        apiKey: GOOGLE_MAPS_API_KEY,
       },
     },
   },
@@ -101,6 +103,15 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ],
     'expo-sharing',
     'expo-secure-store',
+    // SDK 58 applies the versioned react-native-maps plugin. Pass the Android
+    // Maps SDK key here as well as android.config.googleMaps.apiKey so prebuild
+    // writes com.google.android.geo.API_KEY into the manifest.
+    [
+      'react-native-maps',
+      {
+        androidGoogleMapsApiKey: GOOGLE_MAPS_API_KEY,
+      },
+    ],
   ],
   experiments: {
     typedRoutes: true,

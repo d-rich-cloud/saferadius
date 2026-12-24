@@ -17,7 +17,16 @@ export function buildTeamInviteUrl(code: string): string {
 export function inviteShareMessage(code: string): string {
   const normalized = inviteCodeSchema.parse(code);
   const link = buildTeamInviteUrl(normalized);
-  return `Join my SafeRadius team.\nInvite code: ${normalized}\nOr open: ${link}`;
+  return [
+    `Join my SafeRadius team with this code: ${normalized}`,
+    '',
+    'How to join:',
+    '1. Open SafeRadius and sign in',
+    '2. Go to Settings → Teams',
+    '3. Enter the invite code above and tap Join',
+    '',
+    `If this link opens SafeRadius on your phone: ${link}`,
+  ].join('\n');
 }
 
 /**

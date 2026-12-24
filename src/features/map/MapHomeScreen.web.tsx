@@ -110,6 +110,7 @@ export function MapHomeScreen() {
             refreshing={threats.isFetching}
             onRefresh={() => threats.refetch()}
             onSelect={() => undefined}
+            sourceFreshness={threats.sourceFreshness}
           />
         ) : null}
         {tab === 'services' ? (

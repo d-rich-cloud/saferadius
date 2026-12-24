@@ -1,5 +1,6 @@
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { bostonMapDataAsOfNote } from '@/features/threats/bostonAsOf';
 import { useThemeColors } from '@/theme/useThemeColors';
 import type { SourceFreshnessRow } from '@/types/threat';
 import { formatTimeAgo } from '@/utils/time';
@@ -21,18 +22,27 @@ export function FreshnessSheet({ visible, rows, onClose }: Props) {
             {rows.length === 0 ? (
               <Text style={{ color: colors.textSecondary }}>No source data yet.</Text>
             ) : (
-              rows.map((row) => (
-                <View
-                  key={row.providerId}
-                  style={[styles.row, { borderBottomColor: colors.border }]}
-                >
-                  <Text style={[styles.name, { color: colors.text }]}>{row.displayName}</Text>
-                  <Text style={{ color: colors.textSecondary }}>
-                    {row.newestRecordAt ? formatTimeAgo(row.newestRecordAt) : row.status}
-                    {row.error ? ` · ${row.error}` : ''}
-                  </Text>
-                </View>
-              ))
+              rows.map((row) => {
+                const bostonAsOf =
+                  row.providerId === 'boston-open-data' ? bostonMapDataAsOfNote([], [row]) : null;
+                return (
+                  <View
+                    key={row.providerId}
+                    style={[styles.row, { borderBottomColor: colors.border }]}
+                  >
+                    <Text style={[styles.name, { color: colors.text }]}>{row.displayName}</Text>
+                    <Text style={{ color: colors.textSecondary }}>
+                      {row.newestRecordAt ? formatTimeAgo(row.newestRecordAt) : row.status}
+                      {row.error ? ` · ${row.error}` : ''}
+                    </Text>
+                    {bostonAsOf ? (
+                      <Text style={{ color: colors.textSecondary, fontSize: 12 }}>
+                        {bostonAsOf}
+                      </Text>
+                    ) : null}
+                  </View>
+                );
+              })
             )}
           </ScrollView>
           <Pressable

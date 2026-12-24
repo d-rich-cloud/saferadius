@@ -65,7 +65,7 @@ Legend: **Status** = Done / Partial / Not done. **Size** = S / M / L. **Owner** 
 | **Owner** | **David** |
 | **What’s missing** | Ability to put a **development or preview binary** on two physical phones. Expo Go is **not** the documented path: `docs/VERIFY_LOCALLY.md` says to use a development build because not every native module is in Expo Go (`expo-secure-store`, notifications project id, maps, etc.). |
 | **Recommended path for a 2-person friend test** | |
-| **iOS** | Apple Developer Program → EAS `preview` (or `development`) build → **TestFlight** internal / external testing, **or** EAS internal distribution if devices are registered. `eas.json` submit preview uses `ascAppId: "[CLIENT_ASC_APP_ID]"` — replace before `eas submit`. |
+| **iOS** | Apple Developer Program → EAS `preview` (or `development`) build → **TestFlight** internal / external testing, **or** EAS internal distribution if devices are registered. `eas.json` submit profiles set `ascAppId` to `6850225086`. Pass App Store Connect API credentials at submit time. |
 | **Android** | EAS **`android-preview`** profile → downloadable **APK** (no Play account). Optional later: Play Console internal track (`eas.json` submit `android.track: "internal"`). |
 | **Both** | Expo account + EAS project; set `EXPO_PUBLIC_EAS_PROJECT_ID` (required for reliable Expo push tokens on modern Android — `src/features/push/api.ts`, `src/lib/env.ts`). |
 | **Fees (approx.)** | Apple Developer ~US$99/year; Google Play one-time ~US$25; Expo/EAS free tier often enough for a couple of preview builds (check current Expo pricing); Supabase free tier usually enough for two testers. |

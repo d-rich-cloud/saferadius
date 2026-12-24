@@ -1,5 +1,6 @@
 import {
   ANDROID_MAPS_KEY_MISSING_COPY,
+  ANDROID_MAPS_KEY_MISSING_DEV_LOG,
   canMountNativeMap,
 } from '@/features/map/nativeMapAvailability';
 
@@ -20,8 +21,15 @@ describe('canMountNativeMap', () => {
     expect(canMountNativeMap('android', 'configured')).toBe(true);
   });
 
-  it('names the env var the rebuild needs', () => {
-    expect(ANDROID_MAPS_KEY_MISSING_COPY).toContain('EXPO_PUBLIC_GOOGLE_MAPS_API_KEY');
-    expect(ANDROID_MAPS_KEY_MISSING_COPY).toContain('rebuild');
+  it('shows friendly copy testers can act on', () => {
+    expect(ANDROID_MAPS_KEY_MISSING_COPY).toContain('Teams, chat, and Settings still work');
+    expect(ANDROID_MAPS_KEY_MISSING_COPY).not.toContain('EXPO_PUBLIC_GOOGLE_MAPS_API_KEY');
+    expect(ANDROID_MAPS_KEY_MISSING_COPY).not.toContain('.env');
+    expect(ANDROID_MAPS_KEY_MISSING_COPY).not.toContain('rebuild');
+  });
+
+  it('keeps rebuild detail in the developer log string', () => {
+    expect(ANDROID_MAPS_KEY_MISSING_DEV_LOG).toContain('EXPO_PUBLIC_GOOGLE_MAPS_API_KEY');
+    expect(ANDROID_MAPS_KEY_MISSING_DEV_LOG).toContain('EAS preview');
   });
 });

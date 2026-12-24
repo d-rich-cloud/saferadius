@@ -1,6 +1,7 @@
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import type { EmptyState } from '@/features/map/filterIncidents';
+import { bostonMapDataAsOfNote } from '@/features/threats/bostonAsOf';
 import {
   TIME_WINDOW_OPTIONS,
   useMapFilterStore,
@@ -24,6 +25,7 @@ type Props = {
   onRefresh: () => void;
   onSelect: (incident: ThreatIncident) => void;
   peekOnly?: boolean;
+  sourceFreshness?: { providerId: string; newestRecordAt?: string }[];
 };
 
 const KINDS: ThreatSourceKind[] = ['official', 'realtime_intel', 'team'];
@@ -37,8 +39,10 @@ export function ThreatsListPanel({
   onRefresh,
   onSelect,
   peekOnly,
+  sourceFreshness,
 }: Props) {
   const colors = useThemeColors();
+  const bostonAsOf = bostonMapDataAsOfNote(incidents, sourceFreshness);
   const sortMode = useMapFilterStore((s) => s.sortMode);
   const setSortMode = useMapFilterStore((s) => s.setSortMode);
   const kinds = useMapFilterStore((s) => s.kinds);
@@ -64,6 +68,10 @@ export function ThreatsListPanel({
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
       contentContainerStyle={{ gap: 10, paddingBottom: 24 }}
     >
+      {bostonAsOf ? (
+        <Text style={{ color: colors.textSecondary, fontSize: 13 }}>{bostonAsOf}</Text>
+      ) : null}
+
       <View style={styles.rowWrap}>
         <ToggleChip
           label="Recency"

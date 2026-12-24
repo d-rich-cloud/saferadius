@@ -8,7 +8,7 @@ import { ServicesListPanel } from '@/features/map/ServicesListPanel';
 import { TeamListPanel } from '@/features/map/TeamListPanel';
 import { ThreatsListPanel } from '@/features/map/ThreatsListPanel';
 import type { EmergencyService } from '@/types/services';
-import type { ThreatIncident } from '@/types/threat';
+import type { SourceFreshnessRow, ThreatIncident } from '@/types/threat';
 import { useThemeColors } from '@/theme/useThemeColors';
 
 export type SheetTab = 'threats' | 'services' | 'team';
@@ -61,6 +61,7 @@ type Props = {
   onOpenCardOnMap?: (lat: number, lng: number) => void;
   onShareService?: (service: EmergencyService) => void;
   unreadCount?: number;
+  sourceFreshness?: SourceFreshnessRow[];
   /** Clears the trailing edge so the 911 button is not on top of Team. */
   tabRowPaddingRight?: number;
   tabMinHeight?: number;
@@ -84,6 +85,7 @@ export const MapBottomSheet = forwardRef<BottomSheet, Props>(function MapBottomS
     onOpenCardOnMap,
     onShareService,
     unreadCount = 0,
+    sourceFreshness,
     tabRowPaddingRight,
     tabMinHeight,
     keyboardHeight = 0,
@@ -169,6 +171,7 @@ export const MapBottomSheet = forwardRef<BottomSheet, Props>(function MapBottomS
               onRefresh={onRefresh}
               onSelect={onSelectThreat}
               peekOnly={peekOnly}
+              sourceFreshness={sourceFreshness}
             />
           ) : null}
           {tab === 'services' ? (
