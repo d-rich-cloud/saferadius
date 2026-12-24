@@ -214,7 +214,13 @@ async function handlePlaces(
 
 function configuredDataminr(env: Record<string, string>): boolean {
   if (env.USE_INTEL_MOCKS === 'true') return true;
-  return Boolean(env.DATAMINR_CLIENT_ID && env.DATAMINR_CLIENT_SECRET);
+  if (!env.DATAMINR_CLIENT_ID?.trim() || !env.DATAMINR_CLIENT_SECRET?.trim()) return false;
+  const product = (env.DATAMINR_PRODUCT ?? 'pulse').toLowerCase();
+  // First Alert needs its alerts URL; don't report "configured" without it.
+  if (product === 'first_alert') {
+    return Boolean(env.DATAMINR_FIRST_ALERT_ALERTS_URL?.trim());
+  }
+  return true;
 }
 
 async function dispatch(

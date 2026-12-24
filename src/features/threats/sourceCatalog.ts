@@ -16,7 +16,8 @@ export const SOURCE_CATALOG: readonly SourceCatalogEntry[] = [
     displayName: 'Dataminr',
     kind: 'realtime_intel',
     requiresCredentials: true,
-    description: 'Primary real-time intel from your Dataminr alert lists (Pulse or First Alert).',
+    description:
+      'Primary real-time intel from Dataminr Pulse or First Alert via intel-proxy. Configure Edge secrets only (see docs/DATAMINR_SETUP.md); free sources keep working without keys.',
     typicalFreshness: 'Seconds to a few minutes when connected',
   },
   {
@@ -66,6 +67,15 @@ export const SOURCE_CATALOG: readonly SourceCatalogEntry[] = [
     requiresCredentials: false,
     description: 'LAPD NIBRS offenses via Socrata (k7nn-b2ep).',
     typicalFreshness: 'About bi-weekly',
+  },
+  {
+    id: 'boston-open-data',
+    displayName: 'Boston Open Data',
+    kind: 'official',
+    requiresCredentials: false,
+    description:
+      'BPD crime incidents via Analyze Boston CKAN (2023–Present resource). No API key required.',
+    typicalFreshness: 'Geocoded rows often weeks behind; ungeocoded feed newer',
   },
   {
     id: 'team',

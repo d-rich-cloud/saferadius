@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { RadiusSelector } from '@/features/map/RadiusSelector';
 import { freshnessPillColor } from '@/features/map/filterIncidents';
+import { bostonMapDataAsOfNote } from '@/features/threats/bostonAsOf';
 import { useThemeColors } from '@/theme/useThemeColors';
 import type { ThreatFreshness, ThreatQueryResult } from '@/types/threat';
 import { formatTimeAgo } from '@/utils/time';
@@ -39,6 +40,7 @@ export function MapHeaderStrip({
           : '#78909C';
 
   const freshest = pickFreshestLabel(sourceFreshness, freshness);
+  const bostonAsOf = bostonMapDataAsOfNote([], sourceFreshness);
 
   return (
     <View style={styles.wrap}>
@@ -79,6 +81,15 @@ export function MapHeaderStrip({
           </View>
         ) : null}
       </View>
+
+      {bostonAsOf ? (
+        <Text
+          style={[styles.asOf, { color: colors.textSecondary }]}
+          accessibilityLabel={bostonAsOf}
+        >
+          {bostonAsOf}
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -137,4 +148,5 @@ const styles = StyleSheet.create({
     maxWidth: '100%',
   },
   pillText: { color: '#fff', fontWeight: '700', fontSize: 13 },
+  asOf: { fontSize: 12, fontWeight: '600' },
 });

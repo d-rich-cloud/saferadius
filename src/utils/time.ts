@@ -31,6 +31,20 @@ export function formatTimeAgo(isoDate: string, now: Date = new Date()): string {
   return new Date(then).toLocaleDateString();
 }
 
+/** Calendar date for "as of" notes. Uses UTC so tests and devices agree. */
+export function formatAsOfDate(isoDate: string): string | null {
+  const then = Date.parse(isoDate);
+  if (Number.isNaN(then)) {
+    return null;
+  }
+  return new Date(then).toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+}
+
 export function hoursSince(isoDate: string, now: Date = new Date()): number | null {
   const then = Date.parse(isoDate);
   if (Number.isNaN(then)) {

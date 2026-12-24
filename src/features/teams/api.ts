@@ -65,16 +65,24 @@ export async function createTeam(name: string): Promise<Team> {
 export async function joinTeam(inviteCode: string): Promise<Team> {
   const supabase = getSupabase();
   const { data, error } = await supabase.rpc('join_team', {
-    p_invite_code: inviteCode.trim(),
+    p_invite_code: inviteCode.trim().toUpperCase(),
   });
   if (error) {
     if (error.message.includes('invite_rate_limited')) {
       throw new Error('Too many failed invite attempts. Try again in an hour.');
     }
     if (error.message.includes('invalid_invite_code')) {
-      throw new Error('Invalid invite code.');
+      throw new Error(
+        'That invite code was not found. Check the code from your teammate (or invite link) and try again.',
+      );
     }
-    throw error;
+    if (error.message.includes('already_member') || error.message.includes('already a member')) {
+      throw new Error('You are already on that team. Open it under Your teams.');
+    }
+    if (error.message.includes('not authenticated') || error.message.includes('JWT')) {
+      throw new Error('Sign in first, then join with the invite code.');
+    }
+    throw new Error(error.message || 'Could not join team. Try again.');
   }
   return data as Team;
 }

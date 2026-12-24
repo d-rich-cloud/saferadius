@@ -10,6 +10,7 @@ export type IntelSourceId =
   | 'socrata-chicago'
   | 'socrata-nyc'
   | 'socrata-la'
+  | 'boston-open-data'
   | 'mock'
   | 'team';
 
@@ -31,6 +32,7 @@ const DEFAULT_ENABLED: Record<IntelSourceId, boolean> = {
   'socrata-chicago': true,
   'socrata-nyc': true,
   'socrata-la': true,
+  'boston-open-data': true,
   mock: true,
   team: true,
 };

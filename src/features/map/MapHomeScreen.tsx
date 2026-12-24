@@ -42,10 +42,12 @@ import {
 } from '@/features/map/filterIncidents';
 import {
   ANDROID_MAPS_KEY_MISSING_COPY,
+  ANDROID_MAPS_KEY_MISSING_DEV_LOG,
   canMountNativeMap,
 } from '@/features/map/nativeMapAvailability';
+import { bostonIncidentAsOfNote } from '@/features/threats/bostonAsOf';
 import { buildStressIncidents } from '@/features/map/stressMarkers';
-import { isProductionLike } from '@/lib/appEnv';
+import { gatedLog, isProductionLike } from '@/lib/appEnv';
 import { env } from '@/lib/env';
 import { LocationPermissionGate } from '@/features/location/LocationPermissionGate';
 import { useUserLocation } from '@/features/location/useUserLocation';
@@ -209,13 +211,14 @@ export function MapHomeScreen() {
         return;
       }
       const freshnessNote =
-        threats.freshness === 'stale'
+        bostonIncidentAsOfNote(incident) ??
+        (threats.freshness === 'stale'
           ? 'Source data may be days old — not live.'
           : threats.freshness === 'mock'
             ? 'Demo / mock data — not live.'
             : threats.isOfflineCache
               ? 'Showing cached data — may be outdated.'
-              : undefined;
+              : undefined);
       const payload = buildIncidentCardPayload(incident, { freshnessNote });
       try {
         await sendMessage({
@@ -281,6 +284,12 @@ export function MapHomeScreen() {
 
   const isDemo = threats.freshness === 'mock';
   const mapsReady = canMountNativeMap(Platform.OS, env.googleMapsApiKey);
+
+  useEffect(() => {
+    if (!mapsReady) {
+      gatedLog(ANDROID_MAPS_KEY_MISSING_DEV_LOG);
+    }
+  }, [mapsReady]);
   const mapProvider = Platform.OS === 'android' ? PROVIDER_GOOGLE : PROVIDER_DEFAULT;
   const sheetBottomPad = sheetIndex === 0 ? 100 : sheetIndex === 1 ? 280 : 40;
   const emergencyLayout =
@@ -439,13 +448,14 @@ export function MapHomeScreen() {
           <IncidentDetailCard
             incident={selected}
             freshnessNote={
-              threats.freshness === 'stale'
+              bostonIncidentAsOfNote(selected) ??
+              (threats.freshness === 'stale'
                 ? 'Source data may be days old — not live.'
                 : threats.freshness === 'mock'
                   ? 'Demo / mock data — not live.'
                   : threats.isOfflineCache
                     ? 'Showing cached data — may be outdated.'
-                    : undefined
+                    : undefined)
             }
             onClose={() => setSelected(null)}
             onShareToTeam={(incident) => void shareIncident(incident)}
@@ -491,6 +501,7 @@ export function MapHomeScreen() {
         onIndexChange={setSheetIndex}
         onOpenCardOnMap={openCardOnMap}
         onShareService={(svc) => void shareService(svc)}
+        sourceFreshness={threats.sourceFreshness}
         tabRowPaddingRight={emergencyLayout?.tabRowPaddingRight}
         tabMinHeight={emergencyLayout?.team.height}
         keyboardHeight={keyboardHeight}
